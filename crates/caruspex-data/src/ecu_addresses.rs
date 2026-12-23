@@ -771,6 +771,14 @@ mod tests {
         assert_eq!(find("MG", 0x784).response, 0x78C);
         assert_eq!(find("BYD", 0x7E7).kind, EcuKind::Battery);
         assert_eq!(find("MAXUS", 0x748).response, 0x7C8);
+        assert_eq!(find("MAXUS", 0x710).response, 0x790);
+        assert_eq!(find("RENAULT", 0x748).response, 0x768);
+        assert_eq!(find("VOLVO", 0x1DD0_1638).response, 0x1EC7_0E80);
+        assert_eq!(find("GM", 0x243).response, 0x643);
+        assert_eq!(find("HYUNDAI", 0x7D2).kind, EcuKind::Airbag);
+        // Left out: what answers there differs between the models.
+        assert_eq!(find("HYUNDAI", 0x7E6).request, 0);
+        assert_eq!(find("MERCEDES", 0x7E5).request, 0);
     }
 
     #[test]

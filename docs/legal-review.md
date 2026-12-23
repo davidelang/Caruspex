@@ -344,3 +344,7 @@ macOS, Android). This is a technical review against the licence texts and source
     Later the same day 29 more for ten new makes. Again only the address and the name of the unit are taken. New
     sources: GWM-CAN-Tools, gwm-eng-menu, geely-ex5-obd-mqtt-gateway and jaecoo-j5-wican (all MIT); OBDb, opendbc
     and ev-obd-pids were used before. The commits are in the head of each file in `data/ecus`.
+    And 39 more for makes that had a list. New sources: canair (github.com/philipkocanda/canair, code MIT, car
+    profiles CC BY 4.0, credit "The canair contributors", named in `data/ecus/hyundai.csv`), dtc-utils and
+    kona-ev-dbc (MIT), Rosenberger and others, World Electr. Veh. J. 2025, 16, 296 (CC BY 4.0, named in
+    `data/ecus/porsche.csv`), and two unit addresses GM names in its public OBD documents, taken as facts only.
