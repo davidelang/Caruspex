@@ -199,21 +199,21 @@ Steuergeräte-Adressen und Herstellercodes gelten für eine ganze Familie. Marke
 | Renault | RENAULT | 17 | fehlt | 49,0 |
 | Citroën | PSA | 20 | fehlt | 29,9 |
 | Suzuki | SUZUKI | fehlt | 8 | 18,5 |
-| Tesla | keine | fehlt | fehlt | 17,1 |
+| Tesla | TESLA | fehlt | fehlt | 17,1 |
 | Dacia | RENAULT | 17 | fehlt | 7,9 |
 | MG | MG | 14 | fehlt | 5,8 |
 | DS | PSA | 20 | fehlt | 2,6 |
 | Saab | SAAB | fehlt | 101 | 1,8 |
-| Daihatsu | keine | fehlt | fehlt | 1,8 |
+| Daihatsu | DAIHATSU | fehlt | fehlt | 1,8 |
 | Lynk & Co | keine | fehlt | fehlt | 1,7 |
 | BYD | BYD | fehlt | fehlt | 1,6 |
 | Isuzu | ISUZU | fehlt | 10 | 1,1 |
-| Jaecoo | keine | fehlt | fehlt | 0,5 |
-| Maserati | keine | fehlt | fehlt | 0,5 |
+| Jaecoo | CHERY | fehlt | fehlt | 0,5 |
+| Maserati | MASERATI | fehlt | fehlt | 0,5 |
 | SsangYong | keine | fehlt | fehlt | 0,5 |
 | Bentley | keine | fehlt | fehlt | 0,4 |
 | Maxus | MAXUS | fehlt | fehlt | 0,4 |
-| Omoda | keine | fehlt | fehlt | 0,4 |
+| Omoda | CHERY | fehlt | fehlt | 0,4 |
 | Leapmotor | keine | fehlt | fehlt | 0,3 |
 | Ferrari | keine | fehlt | fehlt | 0,3 |
 | Aston Martin | keine | fehlt | fehlt | 0,2 |
@@ -222,7 +222,7 @@ Steuergeräte-Adressen und Herstellercodes gelten für eine ganze Familie. Marke
 | Zeekr | keine | fehlt | fehlt | 0,2 |
 | Lotus | keine | fehlt | fehlt | 0,2 |
 | Daewoo | keine | fehlt | fehlt | 0,2 |
-| Rivian | keine | fehlt | fehlt | 0,1 |
+| Rivian | RIVIAN | fehlt | fehlt | 0,1 |
 | Lamborghini | keine | fehlt | fehlt | 0,1 |
 
 ## Offen: klärt nur ein Test am Auto

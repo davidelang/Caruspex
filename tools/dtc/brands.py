@@ -82,6 +82,17 @@ FAMILIES: list[Family] = [
     Family("MG", ("MG", "MG"), ["MG", "MG Motor"]),
     Family("BYD", ("BYD", "BYD"), ["BYD"]),
     Family("MAXUS", ("Maxus", "Maxus"), ["Maxus"]),
+    # A maker's brands share its list: a VIN often leaves open which of them it is.
+    Family("GWM", ("Great Wall (GWM)", "Great Wall (GWM)"), ["Great Wall", "GWM", "Haval", "ORA", "WEY", "Tank"]),
+    Family("GAC", ("GAC Aion", "GAC Aion"), ["GAC", "GAC Aion", "Aion"]),
+    Family("DAIHATSU", ("Daihatsu", "Daihatsu"), ["Daihatsu"]),
+    Family("MASERATI", ("Maserati", "Maserati"), ["Maserati"]),
+    Family("AIWAYS", ("Aiways", "Aiways"), ["Aiways"]),
+    Family("CHANGAN", ("Changan (Deepal, Avatr)", "Changan (Deepal, Avatr)"), ["Changan", "Deepal", "Avatr"]),
+    Family("GEELY", ("Geely", "Geely"), ["Geely"]),
+    Family("TESLA", ("Tesla", "Tesla"), ["Tesla"]),
+    Family("CHERY", ("Chery/Omoda/Jaecoo", "Chery/Omoda/Jaecoo"), ["Chery", "Omoda", "Jaecoo"]),
+    Family("RIVIAN", ("Rivian", "Rivian"), ["Rivian"]),
 ]
 BY_KEY = {f.key: f for f in FAMILIES}
 

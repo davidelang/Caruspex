@@ -257,7 +257,7 @@ Material of the second round of the checks per make, each point read again again
 
 Generic codes: 31 that only OBDex gave before are now also named by a bulletin and count as confirmed (2,058 confirmed, 5,978 from one source). The list is in [uncertain.md](../data/dtc/uncertain.md).
 
-Control units: 496 addresses in 25 families, see [Control unit addresses](#control-unit-addresses). Value packs from `data/pids`: 22 (demo car, Hyundai Ioniq 28, Kona and Kia e-Niro, Nissan Leaf, Renault Zoe, Tesla Model 3 and Y; since 2026-12-11 also Jaguar I-PACE, MG4, MG5, two for the Maxus eDeliver 3, Mitsubishi i-MiEV with its twins, Subaru Solterra; since 2026-12-22 the Mazda 6e, Honda e:Ny1, Kia Soul EV, Fiat e-Doblò, Renault Kangoo Z.E., two for the Alfa Romeo Giulia and Stelvio, the e-CMP cars of Opel, Peugeot, Citroën and DS, the Audi e-tron GT), see [Live values](#live-values).
+Control units: 585 addresses in 35 families, see [Control unit addresses](#control-unit-addresses). Value packs from `data/pids`: 22 (demo car, Hyundai Ioniq 28, Kona and Kia e-Niro, Nissan Leaf, Renault Zoe, Tesla Model 3 and Y; since 2026-12-11 also Jaguar I-PACE, MG4, MG5, two for the Maxus eDeliver 3, Mitsubishi i-MiEV with its twins, Subaru Solterra; since 2026-12-22 the Mazda 6e, Honda e:Ny1, Kia Soul EV, Fiat e-Doblò, Renault Kangoo Z.E., two for the Alfa Romeo Giulia and Stelvio, the e-CMP cars of Opel, Peugeot, Citroën and DS, the Audi e-tron GT), see [Live values](#live-values).
 
 Size of the first three imports: the command line program grows from 9.59 to 9.91 MB (9.80 MB without Porsche and Jaguar/Land Rover), its private memory in use stays at about 1 MB (demo car, `read`), because the tables are constant data that is only paged in when a code is looked up. The public site is 390 MB with the 31 new code pages per language; GitHub Pages allows 1 GB.
 
@@ -276,7 +276,7 @@ OBDb gives 185,731 values for 643 cars, the packs of `data/pids` 547 more (9 of 
 
 ## Control unit addresses
 
-`data/ecus` holds 556 addresses in 25 families (74 in 10 before 2026-12-10, 303 and then 396 in 21 on 2026-12-11, 496 on 2026-12-22). An address is only taken when the source says which unit it is: by its name in opendbc, OVMS, evDash, open-ariya, etnga-obd or id3esp32obd2, or by signals in OBDb that belong to one unit only. 186 rows rest on OBDb alone. Nothing here was tried on a real car by Caruspex. The sources with commit and date are in the head of every file, the source of each row in its `note` column, with the models and years it was seen on.
+`data/ecus` holds 585 addresses in 35 families (74 in 10 before 2026-12-10, 303 and then 396 in 21 on 2026-12-11, 496 in 25 on 2026-12-22). An address is only taken when the source says which unit it is: by its name in opendbc, OVMS, evDash, open-ariya, etnga-obd or id3esp32obd2, or by signals in OBDb that belong to one unit only. 186 rows rest on OBDb alone. Nothing here was tried on a real car by Caruspex. The sources with commit and date are in the head of every file, the source of each row in its `note` column, with the models and years it was seen on.
 
 A scan asks only the list of the car's own brand. The times are calculated for a car where no unit answers, the slowest case: 0.4 s of waiting per unit plus about 20 ms per adapter command through an ELM327; through raw CAN 16 units are asked at once. Each unit that answers adds its own reading time. Families marked "new" used the sweep over 239 addresses before, about 148 s through an ELM327 and 6 s through raw CAN.
 
@@ -309,7 +309,11 @@ A scan asks only the list of the car's own brand. The times are calculated for a
 | Maxus | sweep | 3 and the sweep | 0 | 147 s | 6 s | 710, 726 (named, but never asked), the T90 (no licence in the source file) |
 
 - **Suzuki, Saab, BYD and Maxus** have a short list: only two to eleven units have a source. A list alone would find less than the sweep these cars got before, so the scan asks the known units first and then the rest of the sweep. For Maxus that finds more than before, because two of its units answer at request plus 80, where the sweep does not listen. The coverage table still counts these makes as missing.
-- **Aiways** U5 has no list: OBDb names two addresses, but no answer id.
+- **Ten new makes on 2026-12-23**, each with a short list and the sweep behind it: Great Wall with Haval (10), GAC Aion (4), Daihatsu (3), Maserati (3), Aiways (2), Changan with Deepal (2), Geely (2), Tesla (1), Chery with Jaecoo (1) and Rivian (1). 23 of the 29 units have a recorded answer. The other six have both ids in the source: 7E1, 766, 773 and 777 of Great Wall and both units of the Geely EX5.
+- **Answers the sweep does not hear**: Great Wall and Rivian answer at request plus 40, the tyre pressure unit of GAC at plus 80, the one of Maserati on 4C0. These units show up only because the list names them.
+- **Tesla and Rivian**: opendbc asks the power steering on the bus of the car. That the OBD socket reaches it is not proven; where it does not, the car looks as before.
+- The brands of one maker share its list, because the VIN often leaves open which of them it is (LGW: Great Wall or ORA, LVV: Chery, Omoda or Jaecoo). Lynk & Co has no source that ties it to Volvo or Geely, so it has no list.
+- Not taken on 2026-12-23: 64F of the Tesla Model S (needs a cable of its own), units of the Jaecoo that only a commercial app names.
 - **Opel**: the list fits the models of the PSA and Stellantis era. Older ones built on GM technology answer on other ids, there the sweep over all usual addresses (a choice on the page) finds more.
 - **Volvo**: eight 11-bit rows have no recorded answer. Their answer id is the request plus 8, the scheme of the other rows, and their notes say so.
 - **Nissan Ariya**: most of the new Nissan rows are only known from this car, so on other models they just stay silent. The source advises to ask the body units only with the car switched on and unlocked: one read on a locked car set off its alarm.

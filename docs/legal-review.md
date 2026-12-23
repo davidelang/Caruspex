@@ -341,3 +341,6 @@ macOS, Android). This is a technical review against the licence texts and source
     that. Nine of them were used, each LICENSE file was read at the commit named in `docs/code-sources.md`. Also
     mme-record and sprinter-wwh-obd (MIT), x290-body-can (map and recording CC BY 4.0) and the car files of the
     Esco EV OBD Scanner by Esa Pelttari (CC BY 4.0, named in `data/ecus/opel.csv` and `docs/code-sources.md`).
+    Later the same day 29 more for ten new makes. Again only the address and the name of the unit are taken. New
+    sources: GWM-CAN-Tools, gwm-eng-menu, geely-ex5-obd-mqtt-gateway and jaecoo-j5-wican (all MIT); OBDb, opendbc
+    and ev-obd-pids were used before. The commits are in the head of each file in `data/ecus`.

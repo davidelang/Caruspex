@@ -129,7 +129,10 @@ fn brand_families_are_found_from_plain_brand_names() {
     assert_eq!(brand_family("PSA"), "PSA");
     assert_eq!(brand_family("MG"), "MG");
     assert_eq!(brand_family("MG Motor"), "MG");
-    assert!(brand_family("Tesla").is_empty());
+    assert_eq!(brand_family("Tesla"), "TESLA");
+    assert!(brand_family("Lada").is_empty());
+    // Lynk & Co has no source that ties it to Volvo or Geely.
+    assert!(brand_family("Lynk & Co").is_empty());
     assert!(brand_family("").is_empty());
     assert_eq!(brand_family_label("HYUNDAI"), "Hyundai/Kia");
     // Several brands behind one maker code (VF1, ZFB).
@@ -142,6 +145,11 @@ fn brand_families_are_found_from_plain_brand_names() {
         brand_for_codes("Dacia", &brands(&["Renault", "Dacia"])),
         "Dacia"
     );
+    // The maker codes of Great Wall (LGW) and Chery (LVV).
+    let gwm = brands(&["Great Wall", "ORA"]);
+    assert_eq!(brand_family(brand_for_codes("", &gwm)), "GWM");
+    let chery = brands(&["Chery", "Omoda", "Jaecoo"]);
+    assert_eq!(brand_family(brand_for_codes("", &chery)), "CHERY");
     // GM: four brands, one table.
     let gm = brands(&["Chevrolet", "GMC", "Buick", "Cadillac"]);
     assert_eq!(brand_family(brand_for_codes("", &gm)), "GM");

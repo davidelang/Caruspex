@@ -189,7 +189,10 @@ fn rows(family: &str, named_only_too: bool) -> Vec<EcuDefinition> {
 
 /// Families of which only a few units have a source. Their list says where those
 /// are, but not what else the car has.
-const PARTIAL_LISTS: [&str; 4] = ["SUZUKI", "SAAB", "BYD", "MAXUS"];
+const PARTIAL_LISTS: [&str; 14] = [
+    "SUZUKI", "SAAB", "BYD", "MAXUS", "GWM", "GAC", "DAIHATSU", "MASERATI", "AIWAYS", "CHANGAN",
+    "GEELY", "TESLA", "CHERY", "RIVIAN",
+];
 
 /// Ids inside the sweep on which control units of the Saab 9-3 send
 /// themselves (openLAN93ng, sections 3.3 and 4). A request there would mix
@@ -583,8 +586,11 @@ mod tests {
         for family in ecu_families() {
             let list = ecu_definitions(&family);
             assert!(!list.is_empty(), "{family}");
-            // Maxus has electric cars only in its list.
-            if family != "MAXUS" {
+            // Electric cars only, or a single unit.
+            let no_engine = [
+                "MAXUS", "GAC", "AIWAYS", "CHANGAN", "GEELY", "TESLA", "CHERY", "RIVIAN",
+            ];
+            if !no_engine.contains(&family.as_str()) {
                 assert_eq!(list[0].kind, EcuKind::Engine, "{family}");
             }
 
@@ -664,7 +670,10 @@ mod tests {
             }
         }
         assert!(fixed > 30, "{fixed}");
-        assert_eq!(own_scheme, HashSet::from(["VOLVO".to_string()]));
+        assert_eq!(
+            own_scheme,
+            HashSet::from(["VOLVO".to_string(), "GEELY".to_string()])
+        );
     }
 
     #[test]
@@ -705,7 +714,23 @@ mod tests {
             // Eight units of the Saab 9-3 lie below the sweep.
             assert!(scan.len() <= sweep + 8, "{family} {}", scan.len());
         }
-        // The tyre pressure unit of Maxus answers where the sweep does not listen.
+        // These answer where the sweep does not listen.
+        for (family, request, response) in [
+            ("GWM", 0x782, 0x7C2),
+            ("GWM", 0x78B, 0x7CB),
+            ("GAC", 0x720, 0x7A0),
+            ("MASERATI", 0x740, 0x4C0),
+            ("RIVIAN", 0x733, 0x773),
+        ] {
+            let scan = ecu_scan_list(family);
+            let asked: Vec<u32> = scan
+                .iter()
+                .filter(|d| d.request == request)
+                .map(|d| d.response)
+                .collect();
+            assert_eq!(asked, [response], "{family}");
+        }
+        // The tyre pressure unit of Maxus too.
         assert!(
             ecu_scan_list("MAXUS")
                 .iter()
