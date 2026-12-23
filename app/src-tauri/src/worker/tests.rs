@@ -293,6 +293,25 @@ fn health_check_reports_a_score() {
     assert!(result["checksRun"].as_i64().unwrap() > 0);
     let progress = Collect::named(&events, "health_progress");
     assert_eq!(progress.last().unwrap()["percent"], 100);
+    // The component tests go out as well, for the history of the garage.
+    let tests = Collect::named(&events, "monitor_results");
+    assert_eq!(tests.len(), 1);
+    let rows = tests[0]["rows"].as_array().unwrap();
+    assert!(rows.iter().any(|r| r["id"] == "21:80"), "{rows:?}");
+}
+
+#[test]
+fn the_same_test_of_two_units_keeps_two_ids() {
+    let test = |test_id, ecu: &str| caruspex_protocols::MonitorResult {
+        component_id: 0x21,
+        test_id,
+        ecu_source: ecu.into(),
+        ..Default::default()
+    };
+    let rows =
+        super::convert::monitor_rows(&[test(0x80, "7E8"), test(0x80, "7E9"), test(0x81, "7E8")]);
+    let ids: Vec<&str> = rows.iter().map(|r| r.id.as_str()).collect();
+    assert_eq!(ids, ["21:80:7E8", "21:80:7E9", "21:81"]);
 }
 
 /// The adapter and the bus work, but the car answers no question.
@@ -678,6 +697,62 @@ fn custom_values_of_the_demo_pack() {
         Collect::live_rows(&events)
             .iter()
             .any(|v| keys.contains(&(v["pid"].as_i64().unwrap() as i32)))
+    );
+}
+
+// Everything known for a car: each control unit reports once, what it gave
+// comes as live values, and the end comes also after a cancel.
+#[test]
+fn car_values_come_unit_by_unit() {
+    let (mut worker, sink) = demo_worker();
+    sink.take();
+    let demo: Vec<i32> = built_in_packs()
+        .iter()
+        .filter(|p| p.pack == "caruspex-demo")
+        .map(|p| p.key)
+        .collect();
+    // A battery unit the demo car does not have.
+    let leaf: Vec<i32> = built_in_packs()
+        .iter()
+        .filter(|p| p.pack == "nissan-leaf-ze0-aze0")
+        .map(|p| p.key)
+        .collect();
+    assert!(leaf.len() > 1);
+    let keys: Vec<i32> = leaf.iter().chain(&demo).copied().collect();
+    worker.handle(Job::ReadCarValues(keys.clone()));
+    let events = sink.take();
+    let units = Collect::named(&events, "car_values_unit");
+    let count = |field: &str| -> usize {
+        units
+            .iter()
+            .map(|u| u[field].as_array().unwrap().len())
+            .sum()
+    };
+    assert_eq!(count("read") + count("missing"), keys.len());
+    assert!(units.iter().any(|u| u["answer"] == "silent"), "{units:?}");
+    assert!(units.iter().any(|u| u["answer"] == "yes"), "{units:?}");
+    assert_eq!(
+        Collect::live_rows(&events)
+            .iter()
+            .filter(|r| r["text"] == "")
+            .count(),
+        count("read")
+    );
+    assert_eq!(
+        Collect::named(&events, "car_values_finished"),
+        [json!({ "cancelled": false })]
+    );
+    let busy = Collect::named(&events, "busy");
+    assert_eq!(busy.last().unwrap()["active"], false);
+
+    // Without a connection the page still gets its end.
+    worker.handle(Job::Close);
+    sink.take();
+    worker.handle(Job::ReadCarValues(keys));
+    let events = sink.take();
+    assert_eq!(
+        Collect::named(&events, "car_values_finished"),
+        [json!({ "cancelled": true })]
     );
 }
 
