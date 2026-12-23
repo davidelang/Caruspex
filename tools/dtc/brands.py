@@ -82,6 +82,7 @@ FAMILIES: list[Family] = [
     Family("MG", ("MG", "MG"), ["MG", "MG Motor"]),
     Family("BYD", ("BYD", "BYD"), ["BYD"]),
     Family("MAXUS", ("Maxus", "Maxus"), ["Maxus"]),
+    Family("MASERATI", ("Maserati", "Maserati"), ["Maserati"]),
 ]
 BY_KEY = {f.key: f for f in FAMILIES}
 

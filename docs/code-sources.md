@@ -108,7 +108,10 @@ Manufacturer codes per family: before 2026-12-10, after the first three imports 
 | Suzuki | 0 | 0 | 8 | 0 | 0 | 0 | 8 |
 | Saab | 0 | 0 | 101 | 0 | 0 | 0 | 101 |
 | Isuzu | 0 | 0 | 10 | 0 | 0 | 1 | 9 |
-| **Total** | **722** | **2412** | **6509** | **294** | **618** | **974** | **5241** |
+| Maserati | 0 | 0 | 56 | 0 | 0 | 2 | 54 |
+| **Total** | **722** | **2412** | **6565** | **294** | **618** | **976** | **5295** |
+
+Maserati is new since 2026-12-23: 56 codes from 31 bulletins about the Ghibli, Levante, Quattroporte, Grecale, GranTurismo and MC20. The codes of Chrysler, Dodge, Jeep and Ram do not count for it as a whole, because some differ: C10D0 is the control unit of the parking brake at Maserati and the switched off parking brake at Chrysler. Five codes have a general meaning that the bulletins contradict (B0100, B0114, B0115, P2A18, P2A19); there the Maserati text comes first. The three airbag codes and the two of the limited slip differential were read for the MC20 only.
 
 ### Marked as unconfirmed
 

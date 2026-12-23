@@ -1347,3 +1347,56 @@ fn mitsubishi_codes_name_their_car() {
     // Two bulletins about different cars.
     assert!(!lookup_dtc("U2140", "Mitsubishi").single_source);
 }
+
+/// Maserati has its own list. Two of its codes differ from Chrysler, and five
+/// from the general meaning.
+#[test]
+fn maserati_has_its_own_codes() {
+    let _lang = english();
+    assert_eq!(brand_family("Maserati"), "MASERATI");
+    for (code, text, system) in [
+        (
+            "B0100",
+            "Airbag control unit internal fault",
+            DtcSystem::Airbag,
+        ),
+        (
+            "B0114",
+            "Left curtain airbag circuit - resistance too high",
+            DtcSystem::Airbag,
+        ),
+        (
+            "B0115",
+            "Right curtain airbag circuit - resistance too high",
+            DtcSystem::Airbag,
+        ),
+        (
+            "P2A18",
+            "Limited slip differential pressure - too high",
+            DtcSystem::Transmission,
+        ),
+        (
+            "C10D0",
+            "Electric parking brake control unit",
+            DtcSystem::Brakes,
+        ),
+        (
+            "P13D1",
+            "Ion current module fuse bank 1 - blown",
+            DtcSystem::Ignition,
+        ),
+    ] {
+        let info = lookup_dtc(code, "Maserati");
+        assert!(info.known && info.single_source, "{code}");
+        assert_eq!(info.text, text);
+        assert_eq!(info.system, system, "{code}");
+    }
+    assert_eq!(lookup_dtc("B0114", "Maserati").severity, Severity::High);
+    assert!(!lookup_dtc("C2212", "Maserati").single_source);
+    // Other makes keep their meaning.
+    assert_ne!(
+        lookup_dtc("C10D0", "Jeep").text,
+        lookup_dtc("C10D0", "Maserati").text
+    );
+    assert!(!lookup_dtc("P2A18", "").text.contains("differential"));
+}

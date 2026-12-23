@@ -10,7 +10,7 @@ Geschrieben von `tools/coverage.py` aus den Dateien im Repo, nicht von Hand änd
 | Baureihen, die 2024 oder später gebaut werden | 753 |
 | Modelljahre (Baureihe mal Baujahr, bis 2027) | 19.196 |
 | OBDb: Autos mit Werten | 643 |
-| OBDb: Werte | 185.736 |
+| OBDb: Werte | 185.712 |
 
 ## Übersicht
 
@@ -23,7 +23,7 @@ Anteil der Baureihen, für die etwas da ist. "Gewichtet" zählt jede Baureihe so
 | Motorcodes | 2 % | 1 % | 17 % | 3 % | 2187 |
 | OBDb-Werte | 51 % | 53 % | 76 % | 94 % | 2121 |
 | Steuergeräte | 84 % | 76 % | 97 % | 100 % | 1637 |
-| Herstellercodes | 75 % | 66 % | 76 % | 100 % | 2121 |
+| Herstellercodes | 76 % | 67 % | 76 % | 100 % | 2121 |
 | OBD-Buchse | 36 % | 37 % | 66 % | 58 % | 2121 |
 
 Der Katalog selbst kennt 97,8 % der gezählten Autos in Europa und 98,7 % in den USA (Baujahre ab 1990).
@@ -209,7 +209,7 @@ Steuergeräte-Adressen und Herstellercodes gelten für eine ganze Familie. Marke
 | BYD | BYD | fehlt | fehlt | 1,6 |
 | Isuzu | ISUZU | fehlt | 10 | 1,1 |
 | Jaecoo | keine | fehlt | fehlt | 0,5 |
-| Maserati | keine | fehlt | fehlt | 0,5 |
+| Maserati | MASERATI | fehlt | 56 | 0,5 |
 | SsangYong | keine | fehlt | fehlt | 0,5 |
 | Bentley | keine | fehlt | fehlt | 0,4 |
 | Maxus | MAXUS | fehlt | fehlt | 0,4 |
@@ -342,7 +342,7 @@ Anteil der Baureihen mit Daten; leer, wo die Frage nicht passt.
 | Lucid | 2 | 2021 bis heute |  | 100 % |  | 0 % | 0 % | 0 % | 0 % | 0,0 |
 | Lynk & Co | 4 | 2017 bis heute |  | 94 % | 0 % | 0 % | 0 % | 0 % | 50 % | 1,7 |
 | Mahindra | 6 | 2020 bis heute |  | 46 % | 0 % | 0 % | 0 % | 0 % | 50 % | 0,0 |
-| Maserati | 13 | 1981 bis heute |  | 98 % | 0 % | 8 % | 0 % | 0 % | 0 % | 0,5 |
+| Maserati | 13 | 1981 bis heute |  | 98 % | 0 % | 8 % | 0 % | 100 % | 0 % | 0,5 |
 | Matra | 1 | 1980 bis 1984 |  | 75 % | 0 % |  |  |  |  | 0,0 |
 | Maxus | 6 | 2017 bis heute |  | 67 % | 0 % | 0 % | 0 % | 0 % | 50 % | 0,4 |
 | Maybach | 1 | 2002 bis 2012 | 100 % | 0 % | 0 % | 0 % | 100 % | 100 % | 0 % | 0,0 |
@@ -2084,18 +2084,18 @@ Anteil der Baureihen mit Daten; leer, wo die Frage nicht passt.
 | Baureihe | Baujahre | Baureihe aus der VIN | Maße | Motorcodes | OBDb-Werte | Steuergeräte | Herstellercodes | OBD-Buchse |
 |---|---|---|---|---|---|---|---|---|
 | Biturbo I | 1981 bis 1994 |  | teils | nein |  |  |  |  |
-| Ghibli II | 1992 bis 1997 |  | ja | nein | nein |  | nein | nein |
-| Quattroporte IV | 1994 bis 2001 |  | ja | nein | nein |  | nein | nein |
-| 3200 GT I | 1998 bis 2002 |  | ja | nein | nein |  | nein | nein |
-| Coupé I | 2001 bis 2007 |  | ja | nein | nein |  | nein | nein |
-| Quattroporte V | 2003 bis 2012 |  | ja | nein | nein | nein | nein | nein |
-| GranTurismo I | 2007 bis 2019 |  | ja | nein | nein | nein | nein | nein |
-| Quattroporte VI | 2013 bis 2023 |  | ja | nein | nein | nein | nein | nein |
-| Ghibli III | 2013 bis 2024 |  | ja | nein | teils | nein | nein | nein |
-| Levante I | 2016 bis 2024 |  | ja | nein | nein | nein | nein | nein |
-| MC20 I | ab 2020 |  | ja | nein | nein | nein | nein | nein |
-| Grecale I | ab 2022 |  | ja | nein | nein | nein | nein | nein |
-| GranTurismo II | ab 2023 |  | ja | nein | nein | nein | nein | nein |
+| Ghibli II | 1992 bis 1997 |  | ja | nein | nein |  | ja | nein |
+| Quattroporte IV | 1994 bis 2001 |  | ja | nein | nein |  | ja | nein |
+| 3200 GT I | 1998 bis 2002 |  | ja | nein | nein |  | ja | nein |
+| Coupé I | 2001 bis 2007 |  | ja | nein | nein |  | ja | nein |
+| Quattroporte V | 2003 bis 2012 |  | ja | nein | nein | nein | ja | nein |
+| GranTurismo I | 2007 bis 2019 |  | ja | nein | nein | nein | ja | nein |
+| Quattroporte VI | 2013 bis 2023 |  | ja | nein | nein | nein | ja | nein |
+| Ghibli III | 2013 bis 2024 |  | ja | nein | teils | nein | ja | nein |
+| Levante I | 2016 bis 2024 |  | ja | nein | nein | nein | ja | nein |
+| MC20 I | ab 2020 |  | ja | nein | nein | nein | ja | nein |
+| Grecale I | ab 2022 |  | ja | nein | nein | nein | ja | nein |
+| GranTurismo II | ab 2023 |  | ja | nein | nein | nein | ja | nein |
 
 </details>
 
