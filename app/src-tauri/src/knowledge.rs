@@ -121,7 +121,7 @@ fn j1939_dtc(code: &str) -> Option<caruspex_data::dtc::DtcInfo> {
     })
 }
 
-pub fn lookup_dtc(code: &str, brand: &str) -> Value {
+pub(crate) fn lookup_dtc(code: &str, brand: &str) -> Value {
     let d = j1939_dtc(code).unwrap_or_else(|| lookup(code, brand));
     json!({
         "code": d.code,
@@ -146,7 +146,7 @@ pub fn lookup_dtc(code: &str, brand: &str) -> Value {
     })
 }
 
-pub fn locate_dtc(code: &str, brand: &str) -> Value {
+pub(crate) fn locate_dtc(code: &str, brand: &str) -> Value {
     let z = locate(code, brand);
     json!({ "zone": z.zone as i32, "name": z.name, "hint": z.hint })
 }
@@ -195,7 +195,7 @@ pub fn dtc_lexicon() -> Vec<LexiconRow> {
         .collect()
 }
 
-pub fn brand_families() -> Value {
+pub(crate) fn brand_families() -> Value {
     let mut out =
         vec![json!({ "key": "", "label": brand_family_label(""), "count": dtc_count("") })];
     for key in family_keys() {
@@ -204,18 +204,18 @@ pub fn brand_families() -> Value {
     Value::Array(out)
 }
 
-pub fn brand_family(brand: &str) -> String {
+pub(crate) fn brand_family(brand: &str) -> String {
     family_of_brand(brand)
 }
 
 /// What to say once before a car of this brand is read, empty for most.
-pub fn alarm_notice(brand: &str) -> String {
+pub(crate) fn alarm_notice(brand: &str) -> String {
     notice_of_family(&family_of_brand(brand)).unwrap_or_default()
 }
 
 // --- PIDs ----------------------------------------------------------------------------
 
-pub fn pid_table() -> Value {
+pub(crate) fn pid_table() -> Value {
     let mut out = Vec::new();
     for spec in table() {
         let several = spec.values.len() > 1;
@@ -243,13 +243,13 @@ pub fn pid_table() -> Value {
     Value::Array(out)
 }
 
-pub fn default_live_pids() -> Vec<i32> {
+pub(crate) fn default_live_pids() -> Vec<i32> {
     default_pids().to_vec()
 }
 
 /// The built-in packs for every car. Those that name their cars are left out:
 /// they come with the car they were made for, see [`obdb_packs`].
-pub fn pid_packs() -> Value {
+pub(crate) fn pid_packs() -> Value {
     Value::Array(
         pack_names()
             .into_iter()
@@ -261,7 +261,7 @@ pub fn pid_packs() -> Value {
 
 /// Said with every listening pack: the values only come if the bus they are
 /// sent on reaches the OBD socket.
-pub fn listen_note() -> &'static str {
+pub(crate) fn listen_note() -> &'static str {
     l(
         "Diese Werte sendet das Auto von selbst, Caruspex hört nur mit. Viele dieser Busse \
          liegen hinter dem Gateway und sind an der OBD-Buchse nicht zu hören; bleiben die \
@@ -318,7 +318,7 @@ fn built_in_pack_json(id: &'static str, alarm: &[EcuDefinition]) -> Value {
 
 /// The built-in packs with the battery of the detected car. The used car
 /// check asks the same table.
-pub fn packs_for_car(generation_id: Option<usize>) -> Vec<&'static str> {
+pub(crate) fn packs_for_car(generation_id: Option<usize>) -> Vec<&'static str> {
     generation_id
         .and_then(|id| catalog::all().get(id))
         .map(|g| packs_for_model(g.brand, g.model))
@@ -330,7 +330,7 @@ pub fn packs_for_car(generation_id: Option<usize>) -> Vec<&'static str> {
 /// car and the opendbc packs for listening ("listen": true). Empty without a
 /// generation.
 /// The OBDb value names stay as OBDb writes them; the titles are translated.
-pub fn obdb_packs(generation_id: Option<usize>, year: i32) -> Value {
+pub(crate) fn obdb_packs(generation_id: Option<usize>, year: i32) -> Value {
     let Some(g) = generation_id.and_then(|id| catalog::all().get(id)) else {
         return Value::Array(Vec::new());
     };
@@ -391,7 +391,7 @@ pub fn obdb_packs(generation_id: Option<usize>, year: i32) -> Value {
 
 // --- Control units -----------------------------------------------------------------
 
-pub fn ecu_families() -> Value {
+pub(crate) fn ecu_families() -> Value {
     Value::Array(
         ecu_family_keys()
             .into_iter()
@@ -404,7 +404,7 @@ pub fn ecu_families() -> Value {
     )
 }
 
-pub fn kkl_ecus() -> Value {
+pub(crate) fn kkl_ecus() -> Value {
     Value::Array(
         known_ecus()
             .iter()
@@ -428,7 +428,7 @@ fn index_of(g: &VehicleGeneration) -> usize {
         .unwrap_or(0)
 }
 
-pub fn generation_info(g: &VehicleGeneration) -> Value {
+pub(crate) fn generation_info(g: &VehicleGeneration) -> Value {
     json!({
         "id": index_of(g),
         "brand": g.brand,
@@ -452,15 +452,15 @@ pub fn generation_info(g: &VehicleGeneration) -> Value {
     })
 }
 
-pub fn catalog_brands() -> Vec<String> {
+pub(crate) fn catalog_brands() -> Vec<String> {
     catalog::brands()
 }
 
-pub fn catalog_models(brand: &str) -> Vec<String> {
+pub(crate) fn catalog_models(brand: &str) -> Vec<String> {
     catalog::models(brand)
 }
 
-pub fn catalog_generations(brand: &str, model: &str) -> Value {
+pub(crate) fn catalog_generations(brand: &str, model: &str) -> Value {
     Value::Array(
         catalog::generations(brand, model)
             .into_iter()
@@ -469,7 +469,7 @@ pub fn catalog_generations(brand: &str, model: &str) -> Value {
     )
 }
 
-pub fn catalog_search(query: &str, limit: usize) -> Value {
+pub(crate) fn catalog_search(query: &str, limit: usize) -> Value {
     Value::Array(
         catalog::search(query, limit)
             .into_iter()
@@ -478,11 +478,11 @@ pub fn catalog_search(query: &str, limit: usize) -> Value {
     )
 }
 
-pub fn catalog_size() -> usize {
+pub(crate) fn catalog_size() -> usize {
     catalog::size()
 }
 
-pub fn catalog_diagnosis(generation_id: usize, year: i32) -> Result<Value, String> {
+pub(crate) fn catalog_diagnosis(generation_id: usize, year: i32) -> Result<Value, String> {
     let g = catalog::all()
         .get(generation_id)
         .ok_or_else(|| format!("no generation {generation_id}"))?;
@@ -517,7 +517,7 @@ pub fn catalog_diagnosis(generation_id: usize, year: i32) -> Result<Value, Strin
 
 /// The recalls that may concern a generation built in `year` (0 = any year),
 /// with the day the data was fetched.
-pub fn vehicle_recalls(generation_id: usize, year: i32) -> Result<Value, String> {
+pub(crate) fn vehicle_recalls(generation_id: usize, year: i32) -> Result<Value, String> {
     let g = catalog::all()
         .get(generation_id)
         .ok_or_else(|| format!("no generation {generation_id}"))?;
@@ -550,7 +550,7 @@ pub fn vehicle_recalls(generation_id: usize, year: i32) -> Result<Value, String>
 
 /// How often defects were found at the British roadworthiness test on cars of
 /// a generation, by age and by mileage, shares in percent.
-pub fn vehicle_defects(generation_id: usize) -> Result<Value, String> {
+pub(crate) fn vehicle_defects(generation_id: usize) -> Result<Value, String> {
     let g = catalog::all()
         .get(generation_id)
         .ok_or_else(|| format!("no generation {generation_id}"))?;
@@ -601,7 +601,7 @@ fn engine_codes_json(g: &VehicleGeneration) -> Value {
 /// catalog (generation_id >= 0) brings its own body, brand and engines; the
 /// demo car and unknown cars pass body, brand and model directly. variant is
 /// one `PT_*` flag, 0 for the default.
-pub fn vehicle_anatomy(
+pub(crate) fn vehicle_anatomy(
     generation_id: i64,
     year: i32,
     body: i32,
@@ -770,11 +770,11 @@ fn vin_info(v: &VinInfo) -> Value {
     })
 }
 
-pub fn decode_vin(vin: &str) -> Value {
+pub(crate) fn decode_vin(vin: &str) -> Value {
     vin_info(&caruspex_vehicles::vin::decode_vin(vin, 0))
 }
 
-pub fn match_vin(vin: &str) -> Value {
+pub(crate) fn match_vin(vin: &str) -> Value {
     let info = caruspex_vehicles::vin::decode_vin(vin, 0);
     let m = catalog::match_vin(&info);
     json!({

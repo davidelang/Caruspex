@@ -16,7 +16,7 @@ const ANSWER_BYTES: u64 = 4 * 1024;
 
 /// What became of a report.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Outcome {
+pub(crate) enum Outcome {
     /// Taken, with the number the receiver gave it.
     Taken(String),
     /// The receiver does not want this one; it would not want it later.
@@ -31,7 +31,7 @@ pub enum Outcome {
 }
 
 /// The address of the receiver, None if there is none.
-pub fn receiver() -> Option<String> {
+pub(crate) fn receiver() -> Option<String> {
     std::env::var(TEST_URL_ENV)
         .ok()
         .filter(|url| on_this_computer(url))
@@ -67,7 +67,7 @@ fn outcome(status: u16, answer: &str) -> Outcome {
 }
 
 /// Sends one report. Blocks for up to 20 seconds.
-pub fn send(url: &str, body: &str) -> Outcome {
+pub(crate) fn send(url: &str, body: &str) -> Outcome {
     post(url, body).map_or(Outcome::Later, |(status, answer)| outcome(status, &answer))
 }
 

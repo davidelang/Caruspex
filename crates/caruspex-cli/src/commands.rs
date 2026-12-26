@@ -24,19 +24,21 @@ mod pids;
 mod read;
 mod uds;
 
-pub use adapter::{ecus, info, probe};
-pub use custom::{custom, leave_out_alarm_values, list_obdb_packs, load_custom_pids, obdb_query};
-pub use did::{parse_dids, uds_did};
-pub use health::health;
+pub(crate) use adapter::{ecus, info, probe};
+pub(crate) use custom::{
+    custom, leave_out_alarm_values, list_obdb_packs, load_custom_pids, obdb_query,
+};
+pub(crate) use did::{parse_dids, uds_did};
+pub(crate) use health::health;
 pub(crate) use health::{HealthRun, fault_level, run_health};
-pub use kkl::{kkl, kkl_check, tp20};
-pub use lifetime::lifetime;
-pub use live::{clear, live};
-pub use log::{LogPids, log, parse_log_pids};
-pub use pids::pids;
-pub use read::{freeze, read, vin};
+pub(crate) use kkl::{kkl, kkl_check, tp20};
+pub(crate) use lifetime::lifetime;
+pub(crate) use live::{clear, live};
+pub(crate) use log::{LogPids, log, parse_log_pids};
+pub(crate) use pids::pids;
+pub(crate) use read::{freeze, read, vin};
 pub(crate) use uds::say_alarm_notice;
-pub use uds::{parse_uds_ids, uds};
+pub(crate) use uds::{parse_uds_ids, uds};
 
 /// `printf("%.Nf")` for the rounding the C library does.
 fn fixed(value: f64, digits: usize) -> String {
@@ -47,7 +49,7 @@ fn fixed(value: f64, digits: usize) -> String {
 // Output helpers
 // ---------------------------------------------------------------------------
 
-pub fn print_value(v: &LiveValue) {
+pub(crate) fn print_value(v: &LiveValue) {
     if !v.text.is_empty() {
         say(&format!("  {} {}\n", ljust(&v.name, 40), v.text));
     } else {
@@ -235,7 +237,7 @@ fn number_or_null(json: &mut JsonWriter, positive: bool, value: i32) {
 }
 
 /// Prints an error as text, or as {"error": ...} with --json.
-pub fn fail(as_json: bool, message: &str, code: i32) -> i32 {
+pub(crate) fn fail(as_json: bool, message: &str, code: i32) -> i32 {
     if as_json {
         let mut json = JsonWriter::new();
         json.begin_object().field("error", message).end_object();

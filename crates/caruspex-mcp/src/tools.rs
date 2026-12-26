@@ -4,7 +4,7 @@
 use serde_json::{Map, Value, json};
 
 /// The start of what every AI program gets to read about this server.
-pub const INSTRUCTIONS: &str = "Caruspex reads cars over OBD-II and UDS. \
+pub(crate) const INSTRUCTIONS: &str = "Caruspex reads cars over OBD-II and UDS. \
 Order: list_adapters, connect, then the reading tools with the connection id, disconnect at the end. \
 explain_fault_code and find_vehicle need no car. \
 Never work with a car that is being driven: the car is parked, somebody else than the driver reads. \
@@ -50,7 +50,7 @@ fn tool(
 
 /// Every tool, always in the same order. `clearing` is the switch of the
 /// person who started the server: without it the tool does not exist.
-pub fn list(clearing: bool) -> Vec<Value> {
+pub(crate) fn list(clearing: bool) -> Vec<Value> {
     let looks_up = json!({"readOnlyHint": true, "idempotentHint": true, "openWorldHint": false});
     let reads = json!({"readOnlyHint": true, "idempotentHint": true, "openWorldHint": true});
     // Connecting changes nothing in the car, but it closes the connection
@@ -200,7 +200,7 @@ pub fn list(clearing: bool) -> Vec<Value> {
 
 /// Checks the arguments against the schema of the tool. The message is for
 /// the AI, which then tries again.
-pub fn check(schema: &Value, arguments: &Map<String, Value>) -> Result<(), String> {
+pub(crate) fn check(schema: &Value, arguments: &Map<String, Value>) -> Result<(), String> {
     let properties = &schema["properties"];
     for key in arguments.keys() {
         if properties.get(key).is_none() {

@@ -55,7 +55,7 @@ const TEST_KEY_ENV: &str = "CARUSPEX_UPDATE_PUBKEY";
 /// CARUSPEX_OFFICIAL_BUILD); a local or test build would otherwise offer
 /// the published version over itself. Never on iOS: there the App Store
 /// brings the updates, and an app must not point to other downloads.
-pub fn official_build() -> bool {
+pub(crate) fn official_build() -> bool {
     option_env!("CARUSPEX_OFFICIAL_BUILD").is_some() && !cfg!(target_os = "ios")
 }
 
@@ -63,7 +63,7 @@ pub fn official_build() -> bool {
 /// version afterwards (caruspex.iss): /RESTARTAPPLICATIONS only restarts
 /// programs that registered with the Restart Manager, and Caruspex has
 /// already quit by then.
-pub const INNO_ARGUMENTS: [&str; 6] = [
+pub(crate) const INNO_ARGUMENTS: [&str; 6] = [
     "/VERYSILENT",
     "/SUPPRESSMSGBOXES",
     "/NORESTART",
@@ -76,7 +76,7 @@ pub const INNO_ARGUMENTS: [&str; 6] = [
 
 /// The numeric segments at the start of a version text, like
 /// QVersionNumber::fromString ("v1.2.3-beta" -> [1, 2, 3]).
-pub fn version_segments(text: &str) -> Vec<u64> {
+pub(crate) fn version_segments(text: &str) -> Vec<u64> {
     let text = text.strip_prefix('v').unwrap_or(text);
     let mut out = Vec::new();
     for part in text.split('.') {
@@ -94,7 +94,7 @@ pub fn version_segments(text: &str) -> Vec<u64> {
 
 /// QVersionNumber ordering: segment by segment, and with an equal common
 /// part the longer number is the newer one.
-pub fn is_newer(candidate: &[u64], mine: &[u64]) -> bool {
+pub(crate) fn is_newer(candidate: &[u64], mine: &[u64]) -> bool {
     for (a, b) in candidate.iter().zip(mine) {
         if a != b {
             return a > b;
@@ -113,7 +113,7 @@ fn segments_text(v: &[u64]) -> String {
 /// the change list with a German and an English part, the date and one
 /// package per platform.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
-pub struct Manifest {
+pub(crate) struct Manifest {
     pub version: String,
     #[serde(default)]
     pub notes: String,
@@ -134,7 +134,7 @@ pub struct Package {
     pub version: String,
 }
 
-pub fn parse_manifest(text: &str) -> Result<Manifest, String> {
+pub(crate) fn parse_manifest(text: &str) -> Result<Manifest, String> {
     let manifest: Manifest = serde_json::from_str(text).map_err(|e| e.to_string())?;
     if version_segments(&manifest.version).is_empty() {
         return Err(format!("no version in the manifest: {}", manifest.version));
@@ -143,7 +143,7 @@ pub fn parse_manifest(text: &str) -> Result<Manifest, String> {
 }
 
 /// The manifest key of a system: windows-x86_64, linux-x86_64, darwin-aarch64.
-pub fn platform_key(os: &str, arch: &str) -> Option<String> {
+pub(crate) fn platform_key(os: &str, arch: &str) -> Option<String> {
     let os = match os {
         "windows" => "windows",
         "linux" => "linux",
@@ -161,7 +161,7 @@ pub fn platform_key(os: &str, arch: &str) -> Option<String> {
 /// The German or the English part of the change list (the "## Deutsch" and
 /// "## English" sections of changelog/<version>.md). Notes without those
 /// headings come back whole.
-pub fn notes_in(notes: &str, german: bool) -> String {
+pub(crate) fn notes_in(notes: &str, german: bool) -> String {
     let section = |name: &str| {
         let mut inside = false;
         let mut out = Vec::new();
@@ -203,7 +203,11 @@ impl Found {
     }
 }
 
-pub fn found_in(manifest: &Manifest, current: &str, platform: Option<&str>) -> Option<Found> {
+pub(crate) fn found_in(
+    manifest: &Manifest,
+    current: &str,
+    platform: Option<&str>,
+) -> Option<Found> {
     let newest = version_segments(&manifest.version);
     if newest.is_empty() || !is_newer(&newest, &version_segments(current)) {
         return None;
@@ -242,7 +246,7 @@ fn verify_package(path: &Path, signature: &str) -> Result<(), String> {
 
 /// Packages come from the releases of SenseiIssei/Caruspex; a test run may
 /// also name local files.
-pub fn allowed_download(url: &str, testing: bool) -> bool {
+pub(crate) fn allowed_download(url: &str, testing: bool) -> bool {
     url.starts_with(DOWNLOAD_PREFIX)
         || (testing && (url.starts_with("https://") || url.starts_with("file://")))
 }
@@ -303,7 +307,7 @@ fn request(url: &str, whole: Duration) -> Result<(Box<dyn Read + Send>, Option<u
 
 /// Asks for the manifest. None when up to date, offline or anything else
 /// goes wrong (offline: say nothing).
-pub fn check(current: &str) -> Option<Found> {
+pub(crate) fn check(current: &str) -> Option<Found> {
     let (mut reader, _) = open(
         &manifest_url(),
         Duration::from_secs(8),
@@ -335,7 +339,11 @@ fn decode_base64_text(text: &str) -> Result<String, String> {
 /// keys of `tauri signer generate`, all base64 as they write them; one of the
 /// keys has to match. Only prehashed signatures (all that tauri writes) are
 /// accepted.
-pub fn verify_file(path: &Path, signature: &str, public_keys: &[&str]) -> Result<(), String> {
+pub(crate) fn verify_file(
+    path: &Path,
+    signature: &str,
+    public_keys: &[&str],
+) -> Result<(), String> {
     let signature =
         Signature::decode(&decode_base64_text(signature)?).map_err(|e| e.to_string())?;
     // A key that cannot be read matches nothing and does not block the other.
@@ -362,7 +370,7 @@ pub fn verify_file(path: &Path, signature: &str, public_keys: &[&str]) -> Result
 
 /// The file name the release signed, from the trusted comment
 /// ("timestamp:<n>\tfile:<name>"), which the global signature covers.
-pub fn signed_file_name(signature: &str) -> Option<String> {
+pub(crate) fn signed_file_name(signature: &str) -> Option<String> {
     let text = decode_base64_text(signature).ok()?;
     let comment = text
         .lines()
@@ -376,7 +384,7 @@ pub fn signed_file_name(signature: &str) -> Option<String> {
 /// A valid signature alone does not stop an old release from being offered
 /// as new (latest.json itself is not signed): the signed name must be the
 /// file that is downloaded, and that name must carry the offered version.
-pub fn check_signed_name(signature: &str, url: &str, version: &str) -> Result<(), String> {
+pub(crate) fn check_signed_name(signature: &str, url: &str, version: &str) -> Result<(), String> {
     let wanted = url.rsplit('/').next().unwrap_or_default();
     match signed_file_name(signature) {
         Some(name) if name == wanted && name.contains(&format!("-{version}-")) => Ok(()),
@@ -390,7 +398,7 @@ pub fn check_signed_name(signature: &str, url: &str, version: &str) -> Result<()
 // --- How this copy updates itself --------------------------------------------------------
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Method {
+pub(crate) enum Method {
     /// Windows, installed with the Inno Setup installer.
     Installer,
     /// Windows, a copy that was never installed (the zip, a build): the
@@ -406,7 +414,7 @@ pub enum Method {
 }
 
 /// The .app bundle around .../Caruspex.app/Contents/MacOS/caruspex.
-pub fn bundle_of(exe: &Path) -> Option<PathBuf> {
+pub(crate) fn bundle_of(exe: &Path) -> Option<PathBuf> {
     let macos = exe.parent()?;
     let contents = macos.parent()?;
     let bundle = contents.parent()?;
@@ -418,7 +426,7 @@ pub fn bundle_of(exe: &Path) -> Option<PathBuf> {
 
 /// os as in std::env::consts::OS; appimage the APPIMAGE variable the
 /// AppImage runtime sets.
-pub fn detect_method(os: &str, exe: &Path, appimage: Option<&Path>) -> Method {
+pub(crate) fn detect_method(os: &str, exe: &Path, appimage: Option<&Path>) -> Method {
     match os {
         // The installer leaves its uninstaller next to the program; a copy
         // from the zip has none, so it is offered the real installation.
@@ -436,7 +444,7 @@ pub fn detect_method(os: &str, exe: &Path, appimage: Option<&Path>) -> Method {
     }
 }
 
-pub fn this_method() -> Method {
+pub(crate) fn this_method() -> Method {
     let Ok(exe) = std::env::current_exe() else {
         return Method::PageOnly;
     };
@@ -445,7 +453,7 @@ pub fn this_method() -> Method {
 }
 
 /// Where to send someone whose copy cannot update itself.
-pub fn fallback_url(found: &Found) -> String {
+pub(crate) fn fallback_url(found: &Found) -> String {
     if cfg!(target_os = "macos") {
         MAC_DMG.to_string()
     } else {
@@ -457,7 +465,7 @@ pub fn fallback_url(found: &Found) -> String {
 
 /// What the interface does after install().
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Outcome {
+pub(crate) enum Outcome {
     /// The new version is in place or its installer runs: quit now.
     Quit,
     /// This copy cannot be replaced; the download is open in the browser.
@@ -487,7 +495,7 @@ fn install_failed(error: impl std::fmt::Display) -> String {
 /// Loads a package into `target`, reporting (received, total) bytes; total
 /// is 0 when the server does not say.
 /// testing: a run with CARUSPEX_UPDATE_URL, which may also read file://.
-pub fn download(
+pub(crate) fn download(
     url: &str,
     target: &Path,
     testing: bool,
@@ -572,7 +580,10 @@ fn writable(dir: &Path) -> bool {
 }
 
 /// Downloads, verifies and installs. On Quit the caller ends the app.
-pub fn install(found: &Found, progress: &mut dyn FnMut(u64, u64)) -> Result<Outcome, String> {
+pub(crate) fn install(
+    found: &Found,
+    progress: &mut dyn FnMut(u64, u64),
+) -> Result<Outcome, String> {
     let method = this_method();
     let Some(package) = found
         .package

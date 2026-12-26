@@ -18,14 +18,14 @@ use crate::session::Call;
 use crate::units::{Scan, scan};
 
 /// Fault codes per answer.
-pub const CODES: usize = 25;
+pub(crate) const CODES: usize = 25;
 
 /// What `connect` says about the demo car.
-pub const DEMO_SOURCE: &str = "demo car, not a real one";
+pub(crate) const DEMO_SOURCE: &str = "demo car, not a real one";
 
 /// The car at the other end, as far as its VIN tells.
 #[derive(Default)]
-pub struct Car {
+pub(crate) struct Car {
     pub vin: String,
     pub info: VinInfo,
     pub matched: CatalogMatch,
@@ -36,7 +36,7 @@ pub struct Car {
 }
 
 impl Car {
-    pub fn from_vin(vin: String) -> Self {
+    pub(crate) fn from_vin(vin: String) -> Self {
         if vin.is_empty() {
             return Self::default();
         }
@@ -62,14 +62,14 @@ impl Car {
     }
 
     /// "Audi A2 (1999 to 2005)", the brand alone, or nothing.
-    pub fn name(&self) -> String {
+    pub(crate) fn name(&self) -> String {
         self.matched
             .generation
             .map_or_else(|| self.brand.clone(), catalog::display_name)
     }
 
     /// The family of the badge, which decides what can set off the alarm.
-    pub fn badge(&self) -> String {
+    pub(crate) fn badge(&self) -> String {
         brand_family(brand_for_codes(
             &self.info.brand,
             &self.info.brand_candidates,
@@ -78,7 +78,7 @@ impl Car {
 }
 
 /// A connection that is lent to a tool.
-pub struct Reading<'a> {
+pub(crate) struct Reading<'a> {
     pub elm: &'a mut Elm327,
     pub car: &'a Car,
     /// The last scan over this connection.
@@ -91,7 +91,7 @@ pub struct Reading<'a> {
 
 /// Runs a tool that reads, with arguments that were checked before
 /// ([`crate::check_reading`]).
-pub fn read(tool: &str, on: &mut Reading, call: &mut Call) -> Result<Value, String> {
+pub(crate) fn read(tool: &str, on: &mut Reading, call: &mut Call) -> Result<Value, String> {
     let answer = match tool {
         "identify_car" => Ok(identify(on.car)),
         "read_fault_codes" => needs_obd(on.elm).and_then(|()| read_faults(on, call)),
@@ -114,7 +114,7 @@ pub fn read(tool: &str, on: &mut Reading, call: &mut Call) -> Result<Value, Stri
     answer
 }
 
-pub fn needs_obd(elm: &Elm327) -> Result<(), String> {
+pub(crate) fn needs_obd(elm: &Elm327) -> Result<(), String> {
     if elm.without_obd() {
         return Err("This car does not answer OBD over this connection. Use scan_control_units for the fault codes of every unit.".into());
     }
@@ -122,7 +122,7 @@ pub fn needs_obd(elm: &Elm327) -> Result<(), String> {
 }
 
 /// What `connect` answers.
-pub fn connected(id: &str, source: &str, elm: &Elm327, car: &Car) -> Value {
+pub(crate) fn connected(id: &str, source: &str, elm: &Elm327, car: &Car) -> Value {
     let note = if elm.without_obd() {
         "No unit answers OBD on this connection. scan_control_units still reaches the units."
     } else if elm.listen_only() {
@@ -142,7 +142,7 @@ pub fn connected(id: &str, source: &str, elm: &Elm327, car: &Car) -> Value {
 
 /// What to ask the person before the units of this car are read, because
 /// that can set off its alarm.
-pub fn alarm_question(real: bool, elm: &Elm327, car: &Car) -> Option<String> {
+pub(crate) fn alarm_question(real: bool, elm: &Elm327, car: &Car) -> Option<String> {
     if !real || !elm.is_can() {
         return None;
     }
@@ -230,7 +230,7 @@ fn read_faults(on: &mut Reading, call: &mut Call) -> Result<Value, String> {
     }))
 }
 
-pub fn value_row(v: &LiveValue) -> Value {
+pub(crate) fn value_row(v: &LiveValue) -> Value {
     let mut row = json!({"pid": format!("{:02X}", v.pid), "name": v.name});
     if v.text.is_empty() {
         row["value"] = json!((v.value * 100.0).round() / 100.0);

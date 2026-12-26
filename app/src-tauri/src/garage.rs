@@ -23,7 +23,7 @@ fn yes() -> bool {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct GarageCheck {
+pub(crate) struct GarageCheck {
     #[serde(default)]
     pub when: String,
     #[serde(default = "minus_one")]
@@ -42,7 +42,7 @@ pub struct GarageCheck {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct GarageTrip {
+pub(crate) struct GarageTrip {
     #[serde(default)]
     pub start: String,
     #[serde(default)]
@@ -65,7 +65,7 @@ pub struct GarageTrip {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct GarageFuel {
+pub(crate) struct GarageFuel {
     #[serde(default)]
     pub date: String,
     #[serde(default = "minus_one_f")]
@@ -80,7 +80,7 @@ pub struct GarageFuel {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct GarageService {
+pub(crate) struct GarageService {
     #[serde(default)]
     pub id: String,
     #[serde(default)]
@@ -100,7 +100,7 @@ pub struct GarageService {
 /// One control unit of a stored scan (state/scans.ts).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-pub struct GarageScanUnit {
+pub(crate) struct GarageScanUnit {
     pub id: String,
     pub name: String,
     pub part_number: String,
@@ -115,7 +115,7 @@ pub struct GarageScanUnit {
 /// A finished scan of all control units; a car keeps the last ones.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-pub struct GarageScan {
+pub(crate) struct GarageScan {
     pub when: String,
     pub units: Vec<GarageScanUnit>,
 }
@@ -123,7 +123,7 @@ pub struct GarageScan {
 /// A code of the last clearing and when it came back, empty while it has not.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-pub struct GarageClearedCode {
+pub(crate) struct GarageClearedCode {
     pub code: String,
     pub text: String,
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -133,7 +133,7 @@ pub struct GarageClearedCode {
 /// The last clearing of the fault memory, to see whether the repair holds.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-pub struct GarageCleared {
+pub(crate) struct GarageCleared {
     pub when: String,
     pub codes: Vec<GarageClearedCode>,
 }
@@ -142,7 +142,7 @@ pub struct GarageCleared {
 /// value per time, none where it had no result (state/limitHistory.ts).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-pub struct GarageLimitTest {
+pub(crate) struct GarageLimitTest {
     pub id: String,
     pub component: String,
     pub name: String,
@@ -156,7 +156,7 @@ pub struct GarageLimitTest {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-pub struct GarageLimits {
+pub(crate) struct GarageLimits {
     pub times: Vec<String>,
     pub tests: Vec<GarageLimitTest>,
 }
@@ -165,7 +165,7 @@ pub struct GarageLimits {
 /// (state/boards.ts knows the words).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct GarageBoardTile {
+pub(crate) struct GarageBoardTile {
     pub value: String,
     pub form: String,
     pub size: String,
@@ -173,7 +173,7 @@ pub struct GarageBoardTile {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct GarageBoard {
+pub(crate) struct GarageBoard {
     pub name: String,
     pub tiles: Vec<GarageBoardTile>,
 }
@@ -255,7 +255,7 @@ impl CarFingerprint {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct GarageCar {
+pub(crate) struct GarageCar {
     /// Stable key of the car: car- and 12 lowercase hex digits. Never a VIN.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub id: String,
@@ -327,7 +327,7 @@ struct GarageFile {
 
 /// Where the Qt version keeps the garage. CARUSPEX_GARAGE lets tests and
 /// screenshots use their own.
-pub fn garage_path(data_dir: &Path) -> PathBuf {
+pub(crate) fn garage_path(data_dir: &Path) -> PathBuf {
     if let Some(path) = std::env::var_os("CARUSPEX_GARAGE").filter(|p| !p.is_empty()) {
         return PathBuf::from(path);
     }
@@ -409,7 +409,7 @@ fn sha256(data: &[u8]) -> [u8; 32] {
 }
 
 /// Deterministic id of a legacy car that was stored by its VIN and has no id.
-pub fn legacy_car_id(vin: &str) -> String {
+pub(crate) fn legacy_car_id(vin: &str) -> String {
     let norm = vin.trim().to_ascii_uppercase();
     let digest = sha256(format!("caruspex-vin:{norm}").as_bytes());
     let mut hex = String::from("car-");
@@ -420,7 +420,7 @@ pub fn legacy_car_id(vin: &str) -> String {
 }
 
 /// Fresh id for a new car: car- and 12 lowercase hex digits.
-pub fn new_car_id() -> String {
+pub(crate) fn new_car_id() -> String {
     let raw = new_id();
     let hex: String = raw
         .chars()
@@ -459,7 +459,11 @@ fn sorted_join(v: &[String]) -> String {
 }
 
 /// Strongest identifying data first. A VIN typed by the owner is not used.
-pub fn identity_seed(vin: &str, vin_source: &str, fp: Option<&CarFingerprint>) -> Option<String> {
+pub(crate) fn identity_seed(
+    vin: &str,
+    vin_source: &str,
+    fp: Option<&CarFingerprint>,
+) -> Option<String> {
     if !vin.trim().is_empty() && vin_source != "manual" {
         return Some(format!("caruspex-vin:{}", vin.trim().to_ascii_uppercase()));
     }
@@ -580,7 +584,7 @@ fn car_disambiguation_key(car: &GarageCar) -> (&str, &str, &str, &str) {
     (seen, car.name.as_str(), car.vin.as_str(), car.id.as_str())
 }
 
-pub fn parse(data: &str) -> (Vec<GarageCar>, bool) {
+pub(crate) fn parse(data: &str) -> (Vec<GarageCar>, bool) {
     let Ok(file) = serde_json::from_str::<GarageFile>(data) else {
         return (Vec::new(), true);
     };
@@ -655,7 +659,7 @@ pub fn parse(data: &str) -> (Vec<GarageCar>, bool) {
     (cars, lost)
 }
 
-pub fn serialise(cars: &[GarageCar]) -> String {
+pub(crate) fn serialise(cars: &[GarageCar]) -> String {
     // Every car keeps its own id on disk. The VIN stays a separate field.
     let on_disk: Vec<GarageCar> = cars
         .iter()
@@ -687,7 +691,7 @@ pub fn serialise(cars: &[GarageCar]) -> String {
 /// there is a garage which cannot be opened right now (another program holds
 /// it) or a damaged one that could not be copied: the caller must not save
 /// over it.
-pub fn load(path: &Path) -> Result<Vec<GarageCar>, String> {
+pub(crate) fn load(path: &Path) -> Result<Vec<GarageCar>, String> {
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -709,32 +713,32 @@ pub fn load(path: &Path) -> Result<Vec<GarageCar>, String> {
 }
 
 /// garage.json -> garage.json.damaged (an older copy is replaced).
-pub fn damaged_copy(path: &Path) -> PathBuf {
+pub(crate) fn damaged_copy(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
     name.push(".damaged");
     PathBuf::from(name)
 }
 
 /// A damaged copy the user has been told about.
-pub fn seen_copy(damaged: &Path) -> PathBuf {
+pub(crate) fn seen_copy(damaged: &Path) -> PathBuf {
     let mut name = damaged.as_os_str().to_owned();
     name.push(".seen");
     PathBuf::from(name)
 }
 
 /// The damaged copy the garage page has to tell about.
-pub fn damaged_notice(path: &Path) -> Option<PathBuf> {
+pub(crate) fn damaged_notice(path: &Path) -> Option<PathBuf> {
     Some(damaged_copy(path)).filter(|copy| copy.is_file())
 }
 
 /// The user has read the notice: the copy stays, under a name that is not
 /// asked for again.
-pub fn damaged_seen(path: &Path) -> Result<(), String> {
+pub(crate) fn damaged_seen(path: &Path) -> Result<(), String> {
     let copy = damaged_copy(path);
     std::fs::rename(&copy, seen_copy(&copy)).map_err(|e| e.to_string())
 }
 
-pub fn save(path: &Path, cars: &[GarageCar]) -> Result<(), String> {
+pub(crate) fn save(path: &Path, cars: &[GarageCar]) -> Result<(), String> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }

@@ -244,14 +244,14 @@ def write_rust(brands: dict, rows: list[dict]) -> None:
         "use caruspex_i18n::Text;",
         "",
         "#[rustfmt::skip]",
-        "pub static BRANDS: &[BrandInfo] = &[",
+        "pub(crate) static BRANDS: &[BrandInfo] = &[",
     ]
     for name in sorted(brands, key=str.casefold):
         b = brands[name]
         lines.append(
             f"    BrandInfo {{ name: {rust(name)}, country: Text::new({rust(b['de'])}, {rust(b['en'])}), "
             f"group: {rust(b['group'])} }},")
-    lines += ["];", "", "#[rustfmt::skip]", "pub static GENERATIONS: &[VehicleGeneration] = &["]
+    lines += ["];", "", "#[rustfmt::skip]", "pub(crate) static GENERATIONS: &[VehicleGeneration] = &["]
     world = False
     for r in rows:
         if r["world"] and not world:

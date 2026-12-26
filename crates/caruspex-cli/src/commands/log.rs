@@ -19,7 +19,7 @@ const SILENCE: Duration = Duration::from_secs(60);
 
 /// Which values to log.
 #[derive(Debug, PartialEq)]
-pub enum LogPids {
+pub(crate) enum LogPids {
     /// The usual live values, as far as the car lists them.
     Usual,
     /// Everything the car lists.
@@ -29,7 +29,7 @@ pub enum LogPids {
 }
 
 /// `--pids`: hex numbers of mode 01, or `all`.
-pub fn parse_log_pids(text: &str) -> Result<LogPids, String> {
+pub(crate) fn parse_log_pids(text: &str) -> Result<LogPids, String> {
     if text.is_empty() {
         return Ok(LogPids::Usual);
     }
@@ -105,7 +105,7 @@ fn push_values(line: &mut String, pids: &[i32], values: &[LiveValue]) {
 
 /// Reads until `seconds` are over (`None`: until stopped) and writes one line
 /// every `every`. A round that takes longer skips the missed ones.
-pub fn log(
+pub(crate) fn log(
     elm: &mut Elm327,
     out: &mut dyn Write,
     wanted: &LogPids,

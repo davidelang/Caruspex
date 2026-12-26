@@ -50,7 +50,7 @@ const GROUPS: [u8; 3] = [1, 2, 3];
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
-pub struct KklCableRow {
+pub(crate) struct KklCableRow {
     pub device: String,
     pub description: String,
     pub vid: u16,
@@ -67,7 +67,7 @@ pub struct KklCableRow {
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
-pub struct KklEchoRow {
+pub(crate) struct KklEchoRow {
     pub sent: String,
     pub received: String,
     /// "clean", "none", "broken".
@@ -77,7 +77,7 @@ pub struct KklEchoRow {
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
-pub struct KklPhaseRow {
+pub(crate) struct KklPhaseRow {
     pub one: bool,
     pub bits: u8,
     pub measured_ms: f64,
@@ -87,7 +87,7 @@ pub struct KklPhaseRow {
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
-pub struct KklWakeRow {
+pub(crate) struct KklWakeRow {
     pub address: u8,
     pub unit: String,
     pub attempt: usize,
@@ -113,7 +113,7 @@ pub struct KklWakeRow {
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
-pub struct KklVerdictRow {
+pub(crate) struct KklVerdictRow {
     pub kind: String,
     pub ok: bool,
     pub headline: String,
@@ -123,7 +123,7 @@ pub struct KklVerdictRow {
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
-pub struct KklTestStep {
+pub(crate) struct KklTestStep {
     pub id: String,
     pub title: String,
     /// "running", "ok", "warn", "fail", "skip".
@@ -135,7 +135,7 @@ pub struct KklTestStep {
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
-pub struct KklTestReport {
+pub(crate) struct KklTestReport {
     /// "cable" or "car".
     pub kind: String,
     pub version: String,

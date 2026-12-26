@@ -91,7 +91,7 @@ fn parse(arguments: &[String]) -> Result<Option<(Config, Computer)>, String> {
 
 /// Until the AI program closes the input. The standard output carries the
 /// protocol and nothing else, so complaints go to the standard error.
-pub fn run(arguments: &[String]) -> i32 {
+pub(crate) fn run(arguments: &[String]) -> i32 {
     let (config, computer) = match parse(arguments) {
         Ok(Some(start)) => start,
         Ok(None) => {

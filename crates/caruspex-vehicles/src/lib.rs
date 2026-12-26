@@ -14,10 +14,10 @@ pub mod shapes;
 pub mod truck;
 #[rustfmt::skip]
 mod generated {
-    pub mod catalog;
-    pub mod dimensions;
-    pub mod engines;
-    pub mod shapes;
+    pub(crate) mod catalog;
+    pub(crate) mod dimensions;
+    pub(crate) mod engines;
+    pub(crate) mod shapes;
 }
 pub mod vehicles;
 pub mod vin;

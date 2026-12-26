@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// The target of the 32-bit bridge.
-pub const TARGET_32: &str = "i686-pc-windows-msvc";
+pub(crate) const TARGET_32: &str = "i686-pc-windows-msvc";
 
 fn cargo_build(manifest: &Path, target_dir: &Path, extra: &[&str]) {
     // The output (linker notes included) only matters when the build fails.
@@ -40,7 +40,7 @@ fn fake_manifest() -> PathBuf {
 }
 
 /// Builds the fake PassThru driver and returns the path of its DLL.
-pub fn fake_driver() -> PathBuf {
+pub(crate) fn fake_driver() -> PathBuf {
     let target = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("fake-j2534");
     cargo_build(&fake_manifest(), &target, &[]);
     target.join("debug").join("fake_j2534.dll")
@@ -48,7 +48,7 @@ pub fn fake_driver() -> PathBuf {
 
 /// Whether the standard library for 32-bit Windows is installed
 /// (`rustup target add i686-pc-windows-msvc`).
-pub fn target_32_installed() -> bool {
+pub(crate) fn target_32_installed() -> bool {
     let rustc = Path::new(env!("CARGO")).with_file_name("rustc");
     let Ok(out) = Command::new(&rustc).args(["--print", "sysroot"]).output() else {
         return false;
@@ -63,14 +63,14 @@ pub fn target_32_installed() -> bool {
 }
 
 /// The fake driver built as a 32-bit DLL.
-pub fn fake_driver_32() -> PathBuf {
+pub(crate) fn fake_driver_32() -> PathBuf {
     let target = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("fake-j2534-32");
     cargo_build(&fake_manifest(), &target, &["--target", TARGET_32]);
     target.join(TARGET_32).join("debug").join("fake_j2534.dll")
 }
 
 /// The 32-bit helper program caruspex-j2534-bridge.
-pub fn bridge_32() -> PathBuf {
+pub(crate) fn bridge_32() -> PathBuf {
     let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let target = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("bridge-32");
     cargo_build(

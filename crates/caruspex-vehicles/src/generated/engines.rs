@@ -4,7 +4,7 @@
 
 use crate::engines::EngineRow;
 
-pub static ENGINES: &[EngineRow] = &[
+pub(crate) static ENGINES: &[EngineRow] = &[
     EngineRow { brand: "Volkswagen", model: "Golf", generation: "IV", petrol: &["AHW", "AXP", "AKQ", "APE", "BCA", "AEH", "AKL", "APF", "AVU", "BFQ", "ATN", "AUS", "AZD", "BCB", "BAD", "AGN", "APK", "AQY", "AZH", "AZJ", "AGU", "ARZ", "AUM", "AUQ", "AGZ", "AQN", "AQP", "AUE", "BDE", "BFH", "BML"], diesel: &["AGP", "AQM", "AGR", "ALH", "AHF", "ASV", "ATD", "AXR", "AJM", "AUY", "ASZ", "ARL"], source: "https://de.wikipedia.org/wiki/VW_Golf_IV (oldid 272029391, 2026-11-09)" },
     EngineRow { brand: "Volkswagen", model: "Golf", generation: "V", petrol: &["BCA", "BUD", "BKG", "BLN", "CAXA", "BMY", "BLG", "BGU", "BSE", "BSF", "BAG", "BLF", "BLP", "AXW", "BLR", "BLX", "BLY", "BVY", "BVZ", "BVX", "BMB", "BGQ", "AXX", "BWA", "BPY", "CAWB", "BYD", "BDB", "BMJ", "BUB", "CBRA"], diesel: &["BDK", "BRU", "BXF", "BXJ", "BJB", "BKC", "BXE", "BLS", "AZV", "BKD", "BMM", "BMN"], source: "https://de.wikipedia.org/wiki/VW_Golf_V (oldid 265338986, 2026-03-16)" },
     EngineRow { brand: "Volkswagen", model: "Golf", generation: "VI", petrol: &["CGGA", "CBZA", "CBZB", "BSE", "BSF", "CCSA", "CAXA", "CAVD", "CDAA", "CCZB", "CDLG", "CDLF", "CHGA", "BGQ", "CBUA", "CBTA"], diesel: &["CAYB", "CAYC", "CBDC", "CLCA", "CUUA", "CBAB", "CFFB", "CJAA", "CFHC", "CBBB", "CFGB"], source: "https://de.wikipedia.org/wiki/VW_Golf_VI (oldid 271854053, 2026-11-03)" },

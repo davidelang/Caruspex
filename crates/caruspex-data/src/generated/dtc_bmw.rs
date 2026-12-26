@@ -8,7 +8,7 @@ use crate::dtc::DtcSystem;
 use crate::dtc::tables::{NO_DETAIL, NO_PHRASE, Record, q};
 use crate::severity::Severity;
 
-pub static NUMBERS: &[Record] = &[
+pub(crate) static NUMBERS: &[Record] = &[
     q("01D89A", 5154, "", 4684, false, true, Severity::Medium, DtcSystem::Network, 64),
     q("02010A", 4842, "", 5554, false, true, Severity::Low, DtcSystem::EngineControl, NO_DETAIL),
     q("020D0A", 4842, "", 5554, false, true, Severity::Low, DtcSystem::EngineControl, NO_DETAIL),

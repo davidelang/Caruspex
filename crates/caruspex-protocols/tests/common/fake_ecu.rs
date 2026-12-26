@@ -10,7 +10,7 @@ use std::collections::VecDeque;
 use caruspex_link::ByteStream;
 use caruspex_protocols::kwp1281::block;
 
-pub struct FakeEcu {
+pub(crate) struct FakeEcu {
     // What the simulated device returns on request.
     pub fault_payload: Vec<u8>,
     pub group_payload: Vec<u8>,
@@ -83,7 +83,7 @@ impl Default for FakeEcu {
 }
 
 impl FakeEcu {
-    pub fn with_identification(identification: &[&str]) -> Self {
+    pub(crate) fn with_identification(identification: &[&str]) -> Self {
         Self {
             fault_payload: vec![0x11, 0x1B, 0x24, 0x00, 0x77, 0xA4],
             group_payload: vec![
@@ -127,7 +127,7 @@ impl FakeEcu {
         }
     }
 
-    pub fn woken_address(&self) -> u8 {
+    pub(crate) fn woken_address(&self) -> u8 {
         self.address
     }
 

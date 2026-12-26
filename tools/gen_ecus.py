@@ -194,7 +194,7 @@ def write_rust(rows: list[dict], families: list[str]) -> None:
         "use crate::ecu_addresses::{EcuKind as K, EcuRow};",
         "use caruspex_i18n::Text;",
         "",
-        "pub static ECU_ROWS: &[EcuRow] = &[",
+        "pub(crate) static ECU_ROWS: &[EcuRow] = &[",
     ]
     for r in rows:
         xaddr = r["xaddr"] if r["xaddr"] < 0 else hex(r["xaddr"])
@@ -209,14 +209,14 @@ def write_rust(rows: list[dict], families: list[str]) -> None:
         "];",
         "",
         "/// The units whose `alarm` column says yes: family and request id.",
-        "pub static ALARM_UNITS: &[(&str, u32)] = &[",
+        "pub(crate) static ALARM_UNITS: &[(&str, u32)] = &[",
     ]
     lines += [f"    ({rust(r['family'])}, 0x{r['request']:X})," for r in rows if r["alarm"]]
     lines += [
         "];",
         "",
         "/// The units whose `scan` column says no: family and response id.",
-        "pub static NAMED_ONLY: &[(&str, u32)] = &[",
+        "pub(crate) static NAMED_ONLY: &[(&str, u32)] = &[",
     ]
     lines += [f"    ({rust(r['family'])}, 0x{r['response']:X})," for r in rows if r["named_only"]]
     lines += ["];", ""]

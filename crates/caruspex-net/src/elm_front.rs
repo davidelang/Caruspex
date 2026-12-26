@@ -48,7 +48,7 @@ pub(crate) struct ElmFront {
 }
 
 impl ElmFront {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             pending: Vec::new(),
             echo: true,
@@ -62,7 +62,7 @@ impl ElmFront {
     }
 
     /// What ATZ and ATD put back; the answer buffer stays.
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.echo = true;
         self.linefeeds = false;
         self.spaces = true;
@@ -72,17 +72,17 @@ impl ElmFront {
         self.filter = None;
     }
 
-    pub fn end(&self) -> &'static str {
+    pub(crate) fn end(&self) -> &'static str {
         if self.linefeeds { "\r\n" } else { "\r" }
     }
 
-    pub fn hex(&self, bytes: &[u8]) -> String {
+    pub(crate) fn hex(&self, bytes: &[u8]) -> String {
         hex(bytes, self.spaces)
     }
 
     /// The display and formatting switches every front end knows (E, L, S,
     /// H, CAF); `None` for any other AT command.
-    pub fn setting(&mut self, c: &str) -> Option<Vec<String>> {
+    pub(crate) fn setting(&mut self, c: &str) -> Option<Vec<String>> {
         let flag = match c {
             "E0" | "E1" => &mut self.echo,
             "L0" | "L1" => &mut self.linefeeds,

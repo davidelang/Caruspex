@@ -11,3 +11,6 @@ authors.workspace = true
 # No dependencies on purpose: the command line tool writes its report with
 # this and nothing else.
 [dependencies]
+
+[lints]
+workspace = true

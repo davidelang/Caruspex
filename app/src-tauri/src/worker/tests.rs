@@ -7,7 +7,7 @@ use super::watch::LOOK_EVERY;
 use super::*;
 
 #[derive(Default)]
-pub struct Collect(pub Mutex<Vec<(String, Value)>>);
+pub(crate) struct Collect(pub Mutex<Vec<(String, Value)>>);
 
 impl Sink for Collect {
     fn emit(&self, event: &str, payload: Value) {
@@ -16,10 +16,10 @@ impl Sink for Collect {
 }
 
 impl Collect {
-    pub fn take(&self) -> Vec<(String, Value)> {
+    pub(crate) fn take(&self) -> Vec<(String, Value)> {
         std::mem::take(&mut *self.0.lock().unwrap())
     }
-    pub fn named(events: &[(String, Value)], name: &str) -> Vec<Value> {
+    pub(crate) fn named(events: &[(String, Value)], name: &str) -> Vec<Value> {
         events
             .iter()
             .filter(|(e, _)| e == name)
@@ -76,7 +76,7 @@ fn connects_and_reads_status_and_faults() {
     assert_eq!(busy.last().unwrap()["active"], false);
 }
 
-pub fn quick_demo() -> Box<dyn Transport> {
+pub(crate) fn quick_demo() -> Box<dyn Transport> {
     Box::new(DemoTransport::new(DemoOptions {
         latency_scale: 0.0,
         ..DemoOptions::default()
@@ -1586,7 +1586,7 @@ impl Transport for Muted {
 }
 
 /// Waits up to `limit` until the sink has `count` events named `name`.
-pub fn wait_for(sink: &Collect, name: &str, count: usize, limit: Duration) -> bool {
+pub(crate) fn wait_for(sink: &Collect, name: &str, count: usize, limit: Duration) -> bool {
     let until = Instant::now() + limit;
     while Instant::now() < until {
         let seen = sink
@@ -2551,7 +2551,7 @@ fn watching_a_measuring_block_never_starts_basic_settings() {
 /// the test moves. `pending` answers mode 07 in its place while it is set,
 /// `vin` the VIN.
 #[derive(Clone)]
-pub struct KeptCar {
+pub(crate) struct KeptCar {
     car: Arc<Mutex<DemoTransport>>,
     pending: Arc<Mutex<Option<&'static str>>>,
     vin: Arc<Mutex<Option<&'static str>>>,
@@ -2559,7 +2559,7 @@ pub struct KeptCar {
 }
 
 impl KeptCar {
-    pub fn new(clock: &caruspex_demo::DemoClock) -> Self {
+    pub(crate) fn new(clock: &caruspex_demo::DemoClock) -> Self {
         Self {
             car: Arc::new(Mutex::new(DemoTransport::new(DemoOptions::with_clock(
                 clock,
@@ -2570,7 +2570,7 @@ impl KeptCar {
         }
     }
 
-    pub fn answers_07(&self, line: Option<&'static str>) {
+    pub(crate) fn answers_07(&self, line: Option<&'static str>) {
         *self.pending.lock().unwrap() = line;
     }
 
@@ -2628,7 +2628,7 @@ fn watching(clock: &caruspex_demo::DemoClock) -> (Worker, Arc<Collect>, KeptCar)
     (worker, sink, car)
 }
 
-pub fn new_codes(events: &[(String, Value)]) -> Vec<String> {
+pub(crate) fn new_codes(events: &[(String, Value)]) -> Vec<String> {
     Collect::named(events, "new_faults")
         .iter()
         .filter(|v| v["before"] != true)

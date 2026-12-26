@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 use caruspex_link::ByteStream;
 use caruspex_protocols::kwp2000::service;
 
-pub struct FakeEcu2000 {
+pub(crate) struct FakeEcu2000 {
     /// Faults as groups of three: two bytes number, one byte status.
     pub faults: Vec<u8>,
     pub group_payload: Vec<u8>,
@@ -74,14 +74,14 @@ impl Default for FakeEcu2000 {
 }
 
 impl FakeEcu2000 {
-    pub fn woken_address(&self) -> u8 {
+    pub(crate) fn woken_address(&self) -> u8 {
         self.address
     }
 
     /// Drops a request that broke off, as a unit does once the next byte
     /// takes longer than P4max.
     #[allow(dead_code)] // not every test binary has a clock
-    pub fn forget_partial_request(&mut self) {
+    pub(crate) fn forget_partial_request(&mut self) {
         self.incoming.clear();
         self.expected_length = -1;
     }

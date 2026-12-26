@@ -208,7 +208,7 @@ fn clear_line(name: &str, result: &ClearResult) -> String {
     format!("{name}: {}\n", parts.join(", "))
 }
 
-pub fn command(opt: &Options) -> i32 {
+pub(crate) fn command(opt: &Options) -> i32 {
     let as_json = opt.json;
     let (mut link, header) = match open(opt) {
         Ok(found) => found,

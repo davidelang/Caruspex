@@ -20,7 +20,7 @@ use crate::{find_baud, make_transport, open_serial};
 /// Checks a KKL cable without it being plugged into the car. It tests what the
 /// 5-baud wake-up address needs: toggling the break line and changing the baud
 /// rate on the fly. It also measures how accurately the bit times are kept.
-pub fn kkl_check(port: &str) -> i32 {
+pub(crate) fn kkl_check(port: &str) -> i32 {
     say(&format!("KKL self-test on {port}\n"));
     say("The cable does NOT need to be plugged into the car for this.\n\n");
 
@@ -309,7 +309,7 @@ fn verbose_log(opt: &Options) -> Option<KLineLog> {
 }
 
 /// `caruspex_cli kkl --port /dev/ttyUSB0 [--scan] [--address 01 [--groups 1,5,115]]`
-pub fn kkl(opt: &Options) -> i32 {
+pub(crate) fn kkl(opt: &Options) -> i32 {
     if groups_without_address(opt) {
         return 1;
     }
@@ -341,7 +341,7 @@ fn open_tp20_link(opt: &Options, log: Option<LogFn>) -> Result<Box<dyn CanLink>,
 }
 
 /// `caruspex_cli tp20 --port /dev/ttyUSB0 [--scan] [--address 19 [--groups 1,2]]`
-pub fn tp20(opt: &Options) -> i32 {
+pub(crate) fn tp20(opt: &Options) -> i32 {
     if groups_without_address(opt) {
         return 1;
     }

@@ -32,3 +32,6 @@ caruspex-data.workspace = true
 proptest.workspace = true
 caruspex-protocols.workspace = true
 caruspex-demo.workspace = true
+
+[lints]
+workspace = true

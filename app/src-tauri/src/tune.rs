@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 
 #[derive(Deserialize, Clone, Copy)]
 #[serde(rename_all = "camelCase")]
-pub struct BandArg {
+pub(crate) struct BandArg {
     pub from_rpm: f64,
     pub to_rpm: f64,
     pub boost_bar: f64,
@@ -25,7 +25,7 @@ pub struct BandArg {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct TuneInputArg {
+pub(crate) struct TuneInputArg {
     pub bands: Vec<BandArg>,
     pub ambient_c: f64,
     pub ambient_hpa: f64,
@@ -133,7 +133,7 @@ fn curve_json(sim: &Simulation) -> Value {
 }
 
 /// Stock and changed curve under the same conditions.
-pub fn simulate_json(input: &TuneInputArg) -> Value {
+pub(crate) fn simulate_json(input: &TuneInputArg) -> Value {
     let conditions = input.conditions();
     let started = Instant::now();
     let stock = simulate(&Maps::stock(), &conditions);
@@ -163,7 +163,7 @@ fn frame_lambda(frame: &LiveFrame) -> Option<f64> {
         .filter(|v| *v > 0.3)
 }
 
-pub fn sample_of(frame: &LiveFrame) -> Option<LogSample> {
+pub(crate) fn sample_of(frame: &LiveFrame) -> Option<LogSample> {
     let get = |pid: i32| frame.values.get(&pid).copied();
     Some(LogSample {
         t: frame.t,
@@ -219,7 +219,7 @@ fn comparison_json(file: &str, samples: &[LogSample], input: &TuneInputArg) -> V
 }
 
 /// The comparison of a recording with the maps and conditions of the page.
-pub fn compare_json(path: &str, input: &TuneInputArg) -> Result<Value, String> {
+pub(crate) fn compare_json(path: &str, input: &TuneInputArg) -> Result<Value, String> {
     let recording = load_recording(path)?;
     let samples: Vec<LogSample> = live_frames(&recording)
         .iter()
@@ -244,7 +244,7 @@ pub fn compare_json(path: &str, input: &TuneInputArg) -> Result<Value, String> {
 /// boost, warmer intake air, a little less ignition and air mass), plus a
 /// few part-load samples that must stay out. It only shows how the table
 /// reads; it is not a measurement and the page says so.
-pub fn example_samples() -> Vec<LogSample> {
+pub(crate) fn example_samples() -> Vec<LogSample> {
     let points = caruspex_tune::curve(&Maps::stock(), &Conditions::default());
     let mut out = Vec::new();
     for (i, p) in points
@@ -284,7 +284,7 @@ pub fn example_samples() -> Vec<LogSample> {
     out
 }
 
-pub fn compare_example_json(input: &TuneInputArg) -> Value {
+pub(crate) fn compare_example_json(input: &TuneInputArg) -> Value {
     comparison_json("", &example_samples(), input)
 }
 

@@ -6,7 +6,7 @@ use caruspex_link::bt_classic::RfcommTransport;
 use crate::rows::BleDeviceRow;
 
 /// LE and classic devices (paired or in range), OBD adapters first.
-pub fn scan(milliseconds: i32) -> (Vec<BleDeviceRow>, String) {
+pub(crate) fn scan(milliseconds: i32) -> (Vec<BleDeviceRow>, String) {
     match scan_bluetooth_devices(milliseconds.max(0) as u64) {
         Ok(devices) => (
             devices.iter().map(BleDeviceRow::from).collect(),
@@ -17,14 +17,14 @@ pub fn scan(milliseconds: i32) -> (Vec<BleDeviceRow>, String) {
 }
 
 /// The devices of a six second search that look like OBD adapters.
-pub fn candidates() -> Result<Vec<BleDevice>, String> {
+pub(crate) fn candidates() -> Result<Vec<BleDevice>, String> {
     Ok(scan_bluetooth_devices(6000)?
         .into_iter()
         .filter(|d| d.score >= 3)
         .collect())
 }
 
-pub fn device(id: &str, name: &str, kinds: i32) -> BleDevice {
+pub(crate) fn device(id: &str, name: &str, kinds: i32) -> BleDevice {
     let mut d = BleDevice {
         id: id.to_string(),
         name: name.to_string(),
@@ -38,17 +38,17 @@ pub fn device(id: &str, name: &str, kinds: i32) -> BleDevice {
     d
 }
 
-pub fn open(d: &BleDevice) -> Result<(Box<dyn Transport>, String), String> {
+pub(crate) fn open(d: &BleDevice) -> Result<(Box<dyn Transport>, String), String> {
     let transport = BleTransport::open(d)?;
     let profile = transport.profile().to_string();
     Ok((Box::new(transport), profile))
 }
 
 /// The serial port of a classic adapter (RFCOMM), without a COM port.
-pub fn open_classic(d: &BleDevice) -> Result<Box<dyn Transport>, String> {
+pub(crate) fn open_classic(d: &BleDevice) -> Result<Box<dyn Transport>, String> {
     Ok(Box::new(RfcommTransport::open(d)?))
 }
 
-pub fn kinds(d: &BleDevice) -> i32 {
+pub(crate) fn kinds(d: &BleDevice) -> i32 {
     bluetooth_kinds(d)
 }

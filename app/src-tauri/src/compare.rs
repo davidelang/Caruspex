@@ -85,7 +85,7 @@ fn row(d: &Difference) -> Option<Value> {
     }))
 }
 
-pub fn compare_json(a: &str, b: &str, axis: &str) -> Result<Value, String> {
+pub(crate) fn compare_json(a: &str, b: &str, axis: &str) -> Result<Value, String> {
     let axis = axis_of(axis);
     let (drive_a, info_a) = load(a, axis)?;
     let (drive_b, info_b) = load(b, axis)?;
@@ -100,7 +100,7 @@ pub fn compare_json(a: &str, b: &str, axis: &str) -> Result<Value, String> {
 /// One drive over time, `from` and `to` in seconds since its start. Values
 /// of the user's own packs have no name behind their number and are only
 /// counted.
-pub fn view_json(path: &str, from: Option<f64>, to: Option<f64>) -> Result<Value, String> {
+pub(crate) fn view_json(path: &str, from: Option<f64>, to: Option<f64>) -> Result<Value, String> {
     let path = Path::new(path);
     let from = from.filter(|v| v.is_finite()).unwrap_or(0.0).max(0.0);
     let to = to.filter(|v| v.is_finite()).unwrap_or(f64::INFINITY);

@@ -9,7 +9,7 @@ use crate::vehicles::BusKind as K;
 use caruspex_i18n::Text;
 
 #[rustfmt::skip]
-pub static BRANDS: &[BrandInfo] = &[
+pub(crate) static BRANDS: &[BrandInfo] = &[
     BrandInfo { name: "Abarth", country: Text::new("Italien", "Italy"), group: "" },
     BrandInfo { name: "Acadian", country: Text::new("Kanada", "Canada"), group: "" },
     BrandInfo { name: "ACMAT", country: Text::new("Frankreich", "France"), group: "" },
@@ -585,7 +585,7 @@ pub static BRANDS: &[BrandInfo] = &[
 ];
 
 #[rustfmt::skip]
-pub static GENERATIONS: &[VehicleGeneration] = &[
+pub(crate) static GENERATIONS: &[VehicleGeneration] = &[
     VehicleGeneration { brand: "Porsche", model: "911", generation: "G-Modell", year_from: 1973, year_to: 1989, body: B::Coupe, powertrains: PT_PETROL, connector: C::None, late_connector: C::None, connector_change: 0, assumed_until: 0, bus: K::KLine, protocol_order: "", location: L::Unknown, spot: S::Unknown, spot_cover: false, note: Text::new("", ""), vin_model_codes: "", aliases: "930|Carrera 3.2|911 SC", us_market: false, sold_elsewhere: false },
     VehicleGeneration { brand: "Porsche", model: "911", generation: "964", year_from: 1989, year_to: 1994, body: B::Coupe, powertrains: PT_PETROL, connector: C::Other, late_connector: C::Other, connector_change: 0, assumed_until: 0, bus: K::KLine, protocol_order: "", location: L::Unknown, spot: S::Unknown, spot_cover: false, note: Text::new("", ""), vin_model_codes: "96", aliases: "", us_market: false, sold_elsewhere: false },
     VehicleGeneration { brand: "Porsche", model: "911", generation: "993", year_from: 1993, year_to: 1998, body: B::Coupe, powertrains: PT_PETROL, connector: C::Other, late_connector: C::Obd2, connector_change: 1996, assumed_until: 0, bus: K::KLine, protocol_order: "5436789", location: L::Unknown, spot: S::Unknown, spot_cover: false, note: Text::new("", ""), vin_model_codes: "99", aliases: "", us_market: false, sold_elsewhere: false },

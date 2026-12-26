@@ -21,7 +21,7 @@ use crate::dtc::DtcSystem;
 use crate::dtc::tables::{NO_DETAIL, NO_PHRASE, Record, q, r};
 use crate::severity::Severity;
 
-pub static POWERTRAIN: &[Record] = &[
+pub(crate) static POWERTRAIN: &[Record] = &[
     r("P0001", "Kraftstoffmengenregler - Steuerkreis oder Unterbrechung", "Fuel volume regulator - control circuit/open", Severity::High, DtcSystem::FuelAir, 13, false),
     r("P0002", "Kraftstoffmengenregler - Funktion", "Fuel volume regulator - control circuit range/performance", Severity::High, DtcSystem::FuelAir, 13, false),
     r("P0003", "Kraftstoffmengenregler - Steuerkreis Spannung zu niedrig", "Fuel volume regulator - control circuit low", Severity::High, DtcSystem::FuelAir, 13, false),

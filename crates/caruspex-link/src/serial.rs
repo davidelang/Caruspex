@@ -263,7 +263,7 @@ mod windows_ports {
         out
     }
 
-    pub fn enumerate() -> Vec<PortInfo> {
+    pub(crate) fn enumerate() -> Vec<PortInfo> {
         let present = serialport::available_ports().unwrap_or_default();
         let registry = registry_ports();
         let mut out = Vec::new();

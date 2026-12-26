@@ -155,7 +155,7 @@ pub trait PassThru: Send {
 /// The machine a DLL is built for, from its PE header: 0x14C for 32-bit
 /// x86, 0x8664 for x64, 0xAA64 for ARM64. `None` if the file cannot be
 /// read or is no PE file.
-pub fn dll_machine(path: &str) -> Option<u16> {
+pub(crate) fn dll_machine(path: &str) -> Option<u16> {
     use std::io::{Read, Seek, SeekFrom};
     let mut file = std::fs::File::open(path).ok()?;
     let mut dos = [0u8; 64];

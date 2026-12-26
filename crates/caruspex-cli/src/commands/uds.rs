@@ -41,7 +41,7 @@ fn default_uds_list() -> Vec<EcuDefinition> {
 /// "760,737,18DA28F1,b29" -> definitions. 11-bit ids answer on request + 8,
 /// 29-bit ids (18DA<target><source>) with target and source swapped, "b"
 /// plus two digits is a BMW unit by its diagnostic address (over 6F1).
-pub fn parse_uds_ids(text: &str) -> Result<Vec<EcuDefinition>, String> {
+pub(crate) fn parse_uds_ids(text: &str) -> Result<Vec<EcuDefinition>, String> {
     let mut out = Vec::new();
     for part in text.split(',') {
         let mut item = part.to_string();
@@ -452,7 +452,12 @@ fn scan_vin(obd_vin: String, network_vin: &str) -> String {
 
 /// `network_vin` is what the car said on the network search, empty
 /// otherwise.
-pub fn uds(elm: &mut Elm327, list: Vec<EcuDefinition>, as_json: bool, network_vin: &str) -> i32 {
+pub(crate) fn uds(
+    elm: &mut Elm327,
+    list: Vec<EcuDefinition>,
+    as_json: bool,
+    network_vin: &str,
+) -> i32 {
     // Units named with --ids are asked as given.
     if !list.is_empty() {
         return command_uds(elm, &list, &[], &[], "", as_json);

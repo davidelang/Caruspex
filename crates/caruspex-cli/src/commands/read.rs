@@ -13,7 +13,7 @@ use super::{
 };
 use crate::out::{ljust, say};
 
-pub fn read(elm: &mut Elm327, as_json: bool) -> i32 {
+pub(crate) fn read(elm: &mut Elm327, as_json: bool) -> i32 {
     let mut obd = Obd2::new(elm);
     let status = obd.read_status();
     // This drive only (PID 41); asked only when the car has it, an
@@ -140,7 +140,7 @@ fn cycle_state(m: &CycleMonitor) -> &'static str {
     }
 }
 
-pub fn vin(elm: &mut Elm327, as_json: bool) -> i32 {
+pub(crate) fn vin(elm: &mut Elm327, as_json: bool) -> i32 {
     let mut obd = Obd2::new(elm);
     let c = read_vin_context(&mut obd);
     let info = &c.info;
@@ -308,7 +308,7 @@ pub fn vin(elm: &mut Elm327, as_json: bool) -> i32 {
     0
 }
 
-pub fn freeze(elm: &mut Elm327, as_json: bool) -> i32 {
+pub(crate) fn freeze(elm: &mut Elm327, as_json: bool) -> i32 {
     let mut obd = Obd2::new(elm);
     let frames = match obd.read_freeze_frames(caruspex_protocols::obd2::DEFAULT_FREEZE_FRAMES) {
         Ok(frames) => frames,

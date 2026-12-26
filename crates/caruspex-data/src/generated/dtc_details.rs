@@ -6,7 +6,7 @@ use crate::dtc::{CostClass, DtcSystem};
 use crate::severity::Severity;
 use caruspex_i18n::Text;
 
-pub static DETAILS: &[Detail] = &[
+pub(crate) static DETAILS: &[Detail] = &[
     // 0: misfire
     Detail {
         advice: Text::new("Blinkt die Motorkontrollleuchte, sofort Gas wegnehmen und bald anhalten: unverbrannter Kraftstoff kann den Katalysator in kurzer Zeit zerstören. Leuchtet sie nur dauerhaft, behutsam und ohne Volllast zur Werkstatt fahren.", "If the check engine light is flashing, ease off at once and stop soon: unburnt fuel can destroy the catalytic converter within a short time. If it is only lit steadily, drive gently and without full load to a workshop."),
@@ -576,7 +576,7 @@ pub static DETAILS: &[Detail] = &[
     },
 ];
 
-pub static RANGE_RULES: &[RangeRule] = &[
+pub(crate) static RANGE_RULES: &[RangeRule] = &[
     RangeRule { letter: 'B', lo: 0x0000, hi: 0x000F, text: Text::new("Rückhaltesysteme: Airbag und Gurtstraffer", "Restraint systems: airbags and seat belt pretensioners"), severity: Severity::High, system: DtcSystem::Airbag, detail: 70 },
     RangeRule { letter: 'B', lo: 0x0010, hi: 0x001F, text: Text::new("Rückhaltesysteme: Airbag und Gurtstraffer", "Restraint systems: airbags and seat belt pretensioners"), severity: Severity::High, system: DtcSystem::Airbag, detail: 70 },
     RangeRule { letter: 'B', lo: 0x0020, hi: 0x002F, text: Text::new("Rückhaltesysteme: Airbag und Gurtstraffer", "Restraint systems: airbags and seat belt pretensioners"), severity: Severity::High, system: DtcSystem::Airbag, detail: 70 },

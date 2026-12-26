@@ -190,7 +190,7 @@ def write_all_rust(parts: dict[str, Table]) -> None:
     ext = split_extended()
     sources = "\n//\n// " + "\n// ".join(EXT_SOURCES)
 
-    body = ["pub static POWERTRAIN: &[Record] = &["] + rust_record_lines(parts["P"], ext["P"]) + ["];"]
+    body = ["pub(crate) static POWERTRAIN: &[Record] = &["] + rust_record_lines(parts["P"], ext["P"]) + ["];"]
     lines = rust_header(f"{len(parts['P'])} written out and {len(ext['P'])} composed generic powertrain codes "
                         f"(SAE J2012).{sources}", record_uses(body))
     write_rust("dtc_generic_p.rs", lines + body)
@@ -199,7 +199,7 @@ def write_all_rust(parts: dict[str, Table]) -> None:
     count_ext = sum(len(ext[x]) for x in "CBU")
     body = []
     for letter in "CBU":
-        body += [f"pub static {names[letter]}: &[Record] = &["]
+        body += [f"pub(crate) static {names[letter]}: &[Record] = &["]
         body += rust_record_lines(parts[letter], ext[letter])
         body += ["];", ""]
     lines = rust_header(f"{count} written out and {count_ext} composed generic chassis, body and network codes "
@@ -208,7 +208,7 @@ def write_all_rust(parts: dict[str, Table]) -> None:
 
     lines = rust_header(f"{len(PHRASE_INDEX)} phrases the composed fault code texts are built from.",
                         ["use caruspex_i18n::Text;"])
-    lines += ["pub static PHRASES: &[Text] = &["]
+    lines += ["pub(crate) static PHRASES: &[Text] = &["]
     for i, (de, en) in enumerate(phrase_list()):
         lines.append(f"    // {i}")
         lines.append(f"    {rtext(de, en)},")
@@ -242,7 +242,7 @@ def write_all_rust(parts: dict[str, Table]) -> None:
                         + "\n// ".join(SOURCES) + "\n//\n// " + "\n// ".join(BRAND_EXT_SOURCES),
                         uses + ["use caruspex_i18n::Text;"])
     lines += body
-    lines += ["pub static FAMILIES: &[Family] = &["]
+    lines += ["pub(crate) static FAMILIES: &[Family] = &["]
     for fam in FAMILIES:
         brands = "|".join(dict.fromkeys(normalize_brand(b) for b in fam.brands))
         has = fam.table.codes or BRAND_EXT.get(fam.key)
@@ -254,7 +254,7 @@ def write_all_rust(parts: dict[str, Table]) -> None:
     lines += ["];"]
     write_rust("dtc_brands.rs", lines)
 
-    body = ["pub static NUMBERS: &[Record] = &["] + rust_record_lines(Table("BMW numbers"), BMW_NUMBERS) + ["];"]
+    body = ["pub(crate) static NUMBERS: &[Record] = &["] + rust_record_lines(Table("BMW numbers"), BMW_NUMBERS) + ["];"]
     lines = rust_header(f"{len(BMW_NUMBERS)} fault numbers of BMW control units.\n// " + "\n// ".join(BMW_SOURCES),
                         record_uses(body))
     write_rust("dtc_bmw.rs", lines + body)
@@ -264,7 +264,7 @@ def write_all_rust(parts: dict[str, Table]) -> None:
                          "use crate::dtc::{CostClass, DtcSystem};",
                          "use crate::severity::Severity;",
                          "use caruspex_i18n::Text;"])
-    lines += ["pub static DETAILS: &[Detail] = &["]
+    lines += ["pub(crate) static DETAILS: &[Detail] = &["]
     for key, (cost, advice, causes, checks) in DETAILS.items():
         causes_de = "\n".join(c[0] for c in causes)
         causes_en = "\n".join(c[1] for c in causes)
@@ -277,7 +277,7 @@ def write_all_rust(parts: dict[str, Table]) -> None:
                   f"        checks: {rtext(checks_de, checks_en)},",
                   f"        cost: CostClass::{COSTS[cost]},",
                   "    },"]
-    lines += ["];", "", "pub static RANGE_RULES: &[RangeRule] = &["]
+    lines += ["];", "", "pub(crate) static RANGE_RULES: &[RangeRule] = &["]
     for letter, lo, hi, de, en, sev, sys, det in all_rules():
         lines.append(f"    RangeRule {{ letter: '{letter}', lo: 0x{lo:04X}, hi: 0x{hi:04X}, text: {rtext(de, en)}, "
                      f"severity: Severity::{SEVERITIES[sev]}, system: DtcSystem::{SYSTEMS[sys]}, "

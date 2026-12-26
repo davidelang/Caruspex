@@ -24,7 +24,7 @@ const BACKUPS: usize = 10;
 const SPEED: i32 = 0x0D;
 
 /// A question the person has not answered yet.
-pub struct Pending {
+pub(crate) struct Pending {
     state: String,
     connection: String,
     codes: Vec<String>,
@@ -35,7 +35,7 @@ pub struct Pending {
 }
 
 /// What to say when the command went out and no answer tells how it ended.
-pub fn uncertain(file: &str) -> String {
+pub(crate) fn uncertain(file: &str) -> String {
     format!(
         "It is not certain whether the fault codes were cleared: the command was already on its way to the car. Connect again and read the codes. The codes from before are saved in {file}."
     )
@@ -66,7 +66,7 @@ fn stands(link: &mut Link) -> Result<bool, String> {
 }
 
 impl Session {
-    pub fn clear(&mut self, call: &mut Call) -> Outcome {
+    pub(crate) fn clear(&mut self, call: &mut Call) -> Outcome {
         if self.over_app(call) {
             return Outcome::Failed("Over the app nothing can be cleared, so nothing was. The person can clear the codes in the app, on its page with the fault codes.".into());
         }

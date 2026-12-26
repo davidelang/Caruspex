@@ -10,7 +10,7 @@ use tauri::AppHandle;
 static APP: OnceLock<AppHandle> = OnceLock::new();
 
 /// Called once at the start; without it the calls below do nothing.
-pub fn set_app(app: AppHandle) {
+pub(crate) fn set_app(app: AppHandle) {
     let _ = APP.set(app);
 }
 
@@ -26,12 +26,12 @@ fn on_main(change: impl FnOnce(&UIApplication) + Send + 'static) {
 }
 
 /// While values are read the phone does not switch its screen off.
-pub fn keep_screen_on(on: bool) {
+pub(crate) fn keep_screen_on(on: bool) {
     on_main(move |app| app.setIdleTimerDisabled(on));
 }
 
 /// "light", "dark", or like the system.
-pub fn set_appearance(appearance: &str) {
+pub(crate) fn set_appearance(appearance: &str) {
     let style = match appearance {
         "light" => UIUserInterfaceStyle::Light,
         "dark" => UIUserInterfaceStyle::Dark,

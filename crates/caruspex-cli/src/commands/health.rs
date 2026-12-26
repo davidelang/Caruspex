@@ -202,7 +202,7 @@ pub(crate) fn run_health(obd: &mut Obd2, seconds: i32, progress: &dyn Fn(&str)) 
     }
 }
 
-pub fn health(elm: &mut Elm327, as_json: bool, seconds: i32) -> i32 {
+pub(crate) fn health(elm: &mut Elm327, as_json: bool, seconds: i32) -> i32 {
     let progress = |text: &str| {
         if !as_json {
             say(&format!("{text}\n"));

@@ -11,7 +11,7 @@ use caruspex_protocols::car_write::is_record_file;
 use crate::{custom_pids, garage, kkl_report, problem::queue, settings};
 
 /// Where Caruspex keeps its data.
-pub struct Places<'a> {
+pub(crate) struct Places<'a> {
     pub config_dir: &'a Path,
     pub garage: &'a Path,
     pub crash_reports: Option<&'a Path>,
@@ -28,7 +28,7 @@ pub struct Places<'a> {
 
 /// Deletes all of it and returns what could not be deleted, usually because
 /// another program holds the file.
-pub fn delete_all(places: &Places) -> Vec<PathBuf> {
+pub(crate) fn delete_all(places: &Places) -> Vec<PathBuf> {
     let damaged = garage::damaged_copy(places.garage);
     let settings = settings::settings_path(places.config_dir);
     let damaged_settings = garage::damaged_copy(&settings);

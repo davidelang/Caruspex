@@ -97,7 +97,7 @@ def main() -> int:
         "",
         "use crate::engines::EngineRow;",
         "",
-        "pub static ENGINES: &[EngineRow] = &[",
+        "pub(crate) static ENGINES: &[EngineRow] = &[",
     ]
     for (brand, model, generation), petrol, diesel, source in rows:
         out.append(f"    EngineRow {{ brand: {rust(brand)}, model: {rust(model)}, generation: {rust(generation)}, "

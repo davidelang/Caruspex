@@ -20,7 +20,7 @@ const VIN_LENGTH: usize = 17;
 
 /// What must not leave in full.
 #[derive(Clone, Debug, Default)]
-pub struct Private {
+pub(crate) struct Private {
     /// The person allowed VIN and serial numbers.
     pub full_ids: bool,
     /// The VIN of the connected car and how it is shown. [`mask_private`]
@@ -30,7 +30,7 @@ pub struct Private {
 }
 
 impl Private {
-    pub fn new(full_ids: bool) -> Self {
+    pub(crate) fn new(full_ids: bool) -> Self {
         Self {
             full_ids,
             ..Self::default()
@@ -38,7 +38,7 @@ impl Private {
     }
 
     /// The car changed; an empty VIN is none.
-    pub fn set_car(&mut self, vin: &str, info: &VinInfo) {
+    pub(crate) fn set_car(&mut self, vin: &str, info: &VinInfo) {
         self.vin = vin.to_string();
         // A frame number from Japan keeps the model code in front of the
         // dash.
@@ -52,7 +52,7 @@ impl Private {
         };
     }
 
-    pub fn text(&self, text: &str) -> String {
+    pub(crate) fn text(&self, text: &str) -> String {
         let plain = printable(text, TEXT_LIMIT);
         if self.full_ids {
             return plain;
@@ -67,7 +67,7 @@ impl Private {
 
     /// Cleans every string of an answer and drops empty ones and `null`,
     /// which only cost the reader.
-    pub fn value(&self, value: Value) -> Value {
+    pub(crate) fn value(&self, value: Value) -> Value {
         match value {
             Value::String(s) => Value::String(self.text(&s)),
             Value::Array(list) => list.into_iter().map(|v| self.value(v)).collect(),
@@ -83,14 +83,14 @@ impl Private {
 }
 
 /// A text out of the car or a recording.
-pub fn from_car(text: &str) -> String {
+pub(crate) fn from_car(text: &str) -> String {
     printable(text.trim(), CAR_TEXT_LIMIT)
 }
 
 /// The name of a file as it may be shown. People name files after the VIN in
 /// any spelling and with other letters next to it, so every long run of
 /// letters and digits together is shortened, not only what looks like one.
-pub fn file_name(name: &str) -> String {
+pub(crate) fn file_name(name: &str) -> String {
     let mut out = String::with_capacity(name.len());
     for run in name.split_inclusive(|c: char| !c.is_ascii_alphanumeric()) {
         let word = run.trim_end_matches(|c: char| !c.is_ascii_alphanumeric());

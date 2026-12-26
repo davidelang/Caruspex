@@ -16,3 +16,6 @@ path = "src/bin/bridge.rs"
 
 [target.'cfg(windows)'.dependencies]
 libloading.workspace = true
+
+[lints]
+workspace = true

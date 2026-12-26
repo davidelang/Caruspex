@@ -235,7 +235,7 @@ pub(crate) struct Impl {
 }
 
 impl Impl {
-    pub fn new(options: DemoOptions) -> Self {
+    pub(crate) fn new(options: DemoOptions) -> Self {
         let profile = profile_for(options.adapter);
         let options_vehicle = options.vehicle;
         let odometer_mismatch = options.truck_odometer_mismatch;
@@ -299,7 +299,7 @@ impl Impl {
         }
     }
 
-    pub fn cable_off(&self) -> bool {
+    pub(crate) fn cable_off(&self) -> bool {
         self.options.service.cable_off()
     }
 
@@ -310,7 +310,7 @@ impl Impl {
             .sample(t, self.options.engine_start_seconds)
     }
 
-    pub fn line_end(&self) -> &'static str {
+    pub(crate) fn line_end(&self) -> &'static str {
         if self.linefeeds { "\r\n" } else { "\r" }
     }
 
@@ -333,7 +333,7 @@ impl Impl {
         self.adapter_clock.store(total.to_bits(), Ordering::SeqCst);
     }
 
-    pub fn emit(&mut self, text: Vec<u8>, delay_ms: f64) {
+    pub(crate) fn emit(&mut self, text: Vec<u8>, delay_ms: f64) {
         let micros = (delay_ms * self.options.latency_scale * 1000.0) as i64;
         let mut ready = Instant::now() + Duration::from_micros(micros.max(0) as u64);
         if let Some(back) = self.output.back()
@@ -585,7 +585,7 @@ impl Impl {
         Response::new(&["?"], 2.0)
     }
 
-    pub fn handle_line(&mut self, raw: &[u8]) {
+    pub(crate) fn handle_line(&mut self, raw: &[u8]) {
         let mut command = String::new();
         for &ch in raw {
             if ch == b' ' || ch == b'\t' {

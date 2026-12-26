@@ -27,7 +27,7 @@ fn write(path: &Path, data: &NSData) -> Result<(), String> {
 
 /// Writes the page in `webview` as a PDF to `path`. The answer comes
 /// through `done` once the file is there.
-pub fn print_to_pdf(webview: &WebviewWindow, path: &Path, done: Sender<Result<(), String>>) {
+pub(crate) fn print_to_pdf(webview: &WebviewWindow, path: &Path, done: Sender<Result<(), String>>) {
     let target: PathBuf = path.to_path_buf();
     let unreachable = done.clone();
     let result = webview.with_webview(move |platform| {
@@ -63,7 +63,7 @@ fn png(image: &NSImage) -> Option<objc2::rc::Retained<NSData>> {
 }
 
 /// Saves a PNG picture of what `webview` shows to `path`.
-pub fn capture_png(webview: &WebviewWindow, path: &Path, done: Sender<Result<(), String>>) {
+pub(crate) fn capture_png(webview: &WebviewWindow, path: &Path, done: Sender<Result<(), String>>) {
     let target: PathBuf = path.to_path_buf();
     let unreachable = done.clone();
     let result = webview.with_webview(move |platform| {

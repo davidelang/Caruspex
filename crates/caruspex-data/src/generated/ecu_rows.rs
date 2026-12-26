@@ -4,7 +4,7 @@
 use crate::ecu_addresses::{EcuKind as K, EcuRow};
 use caruspex_i18n::Text;
 
-pub static ECU_ROWS: &[EcuRow] = &[
+pub(crate) static ECU_ROWS: &[EcuRow] = &[
     EcuRow { family: "VAG", request: 0x7E0, response: 0x7E8, extended29: false, extended_address: -1, kind: K::Engine, name: Text::new("Motorsteuerung", "Engine control") },  // address 01; opendbc; OBDb; seen on Audi A8 D4 2011 (#80)
     EcuRow { family: "VAG", request: 0x7E1, response: 0x7E9, extended29: false, extended_address: -1, kind: K::Gearbox, name: Text::new("Getriebesteuerung", "Gearbox control") },  // address 02; opendbc; OBDb; seen on Audi A8 D4 2011 (#80)
     EcuRow { family: "VAG", request: 0x713, response: 0x77D, extended29: false, extended_address: -1, kind: K::Brakes, name: Text::new("Bremsen und ABS", "Brakes and ABS") },  // address 03; OVMS; OBDb; seen on Audi A8 D4 2011 (#80)
@@ -633,12 +633,12 @@ pub static ECU_ROWS: &[EcuRow] = &[
 ];
 
 /// The units whose `alarm` column says yes: family and request id.
-pub static ALARM_UNITS: &[(&str, u32)] = &[
+pub(crate) static ALARM_UNITS: &[(&str, u32)] = &[
     ("MG", 0x740),
 ];
 
 /// The units whose `scan` column says no: family and response id.
-pub static NAMED_ONLY: &[(&str, u32)] = &[
+pub(crate) static NAMED_ONLY: &[(&str, u32)] = &[
     ("VAG", 0x7A5),
     ("VAG", 0x7B4),
     ("VAG", 0x7B5),

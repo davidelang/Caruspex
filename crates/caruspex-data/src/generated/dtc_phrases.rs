@@ -3,7 +3,7 @@
 
 use caruspex_i18n::Text;
 
-pub static PHRASES: &[Text] = &[
+pub(crate) static PHRASES: &[Text] = &[
     // 0
     Text::new("Nockenwelle %1 Bank %2 - hängt in Verriegelungsposition", "%1 camshaft position - stuck in locked position bank %2"),
     // 1

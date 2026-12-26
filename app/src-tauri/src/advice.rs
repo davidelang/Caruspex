@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
-pub struct AdviceFaultArg {
+pub(crate) struct AdviceFaultArg {
     pub code: String,
     pub kind: String,
     pub stored: bool,
@@ -23,7 +23,7 @@ pub struct AdviceFaultArg {
 
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
-pub struct AdviceFindingArg {
+pub(crate) struct AdviceFindingArg {
     pub id: String,
     /// analysis::Level: 0 good, 1 info, 2 warning, 3 critical.
     pub level: i32,
@@ -33,21 +33,21 @@ pub struct AdviceFindingArg {
 
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
-pub struct AdviceReadinessArg {
+pub(crate) struct AdviceReadinessArg {
     pub name: String,
     pub ready: bool,
 }
 
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
-pub struct AdviceLiveArg {
+pub(crate) struct AdviceLiveArg {
     pub pid: i32,
     pub value: f64,
 }
 
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
-pub struct AdviceInputArg {
+pub(crate) struct AdviceInputArg {
     pub brand: String,
     pub faults_read: bool,
     pub faults: Vec<AdviceFaultArg>,
@@ -97,7 +97,7 @@ fn source(s: Source) -> &'static str {
     }
 }
 
-pub fn input(arg: &AdviceInputArg) -> AdviceInput {
+pub(crate) fn input(arg: &AdviceInputArg) -> AdviceInput {
     AdviceInput {
         brand: arg.brand.clone(),
         faults_read: arg.faults_read,
@@ -138,7 +138,7 @@ pub fn input(arg: &AdviceInputArg) -> AdviceInput {
     }
 }
 
-pub fn report_json(r: &AdviceReport) -> Value {
+pub(crate) fn report_json(r: &AdviceReport) -> Value {
     json!({
         "headline": r.headline,
         "summary": r.summary,
@@ -158,11 +158,11 @@ pub fn report_json(r: &AdviceReport) -> Value {
     })
 }
 
-pub fn what_to_do(arg: &AdviceInputArg) -> Value {
+pub(crate) fn what_to_do(arg: &AdviceInputArg) -> Value {
     report_json(&compute(&input(arg)))
 }
 
-pub fn help_json(h: &ConnectHelp) -> Value {
+pub(crate) fn help_json(h: &ConnectHelp) -> Value {
     json!({
         "found": h.found,
         "items": h.items.iter().map(|i| json!({

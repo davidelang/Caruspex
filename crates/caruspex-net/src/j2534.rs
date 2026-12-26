@@ -373,7 +373,7 @@ impl CanLink for J2534Link {
 /// messages itself, so bytes written are collected and go out as one message
 /// as soon as the caller waits for an answer: a whole KWP2000 message, or the
 /// single byte KWP1281 acknowledges with its complement.
-pub struct J2534KLine {
+pub(crate) struct J2534KLine {
     driver: Driver,
     protocol: u32,
     rx: VecDeque<u8>,
@@ -417,7 +417,7 @@ pub(crate) fn open_kline(library: &str, kind: KLineKind, baud: u32) -> Result<J2
 }
 
 impl J2534KLine {
-    pub fn name(&self) -> String {
+    pub(crate) fn name(&self) -> String {
         let protocol = if self.protocol == PROTOCOL_ISO14230 {
             "ISO 14230"
         } else {

@@ -29,7 +29,7 @@ fn confirmed(kind: &str) -> bool {
     kind == l("gespeichert", "stored") || kind == l("dauerhaft", "permanent")
 }
 
-pub fn health(on: &mut Reading, call: &mut Call) -> Result<Value, String> {
+pub(crate) fn health(on: &mut Reading, call: &mut Call) -> Result<Value, String> {
     let seconds = call.number("seconds").unwrap_or(15);
     let stopped = on.stopped;
     let go_on = || {

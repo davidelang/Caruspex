@@ -76,7 +76,7 @@ const WITH_VALUE: [&str; 16] = [
 
 /// Parses the arguments after the program name. Unknown arguments are
 /// passed over, so the developer tools can add their own.
-pub fn parse<I: IntoIterator<Item = String>>(arguments: I) -> Result<Cli, String> {
+pub(crate) fn parse<I: IntoIterator<Item = String>>(arguments: I) -> Result<Cli, String> {
     let mut cli = Cli {
         report_wait_ms: 8000,
         shot_delay_ms: 5200,
@@ -139,7 +139,7 @@ pub fn parse<I: IntoIterator<Item = String>>(arguments: I) -> Result<Cli, String
 }
 
 /// The help text, in the active language.
-pub fn help_text() -> String {
+pub(crate) fn help_text() -> String {
     let lines: [(&str, String); 15] = [
         (
             "--tcp <host:port>",
@@ -255,7 +255,7 @@ pub fn help_text() -> String {
 /// What the page reads from its address at start (main.tsx): ?lang, ?theme,
 /// ?page, ?demo. The page only goes there when no connection comes, because
 /// a connection jumps to the start page; otherwise it follows later.
-pub fn start_query(cli: &Cli) -> String {
+pub(crate) fn start_query(cli: &Cli) -> String {
     fn enc(v: &str) -> String {
         v.bytes()
             .map(|b| match b {

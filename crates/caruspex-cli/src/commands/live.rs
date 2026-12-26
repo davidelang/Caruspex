@@ -7,7 +7,7 @@ use caruspex_record::JsonWriter;
 use super::{json_adapter, json_value, print_value};
 use crate::out::say;
 
-pub fn live(elm: &mut Elm327, as_json: bool) -> i32 {
+pub(crate) fn live(elm: &mut Elm327, as_json: bool) -> i32 {
     let mut obd = Obd2::new(elm);
     let values = obd.read_live_values(caruspex_data::pids::default_live_pids());
     if as_json {
@@ -30,7 +30,7 @@ pub fn live(elm: &mut Elm327, as_json: bool) -> i32 {
 
 /// Ends with code 4 when nothing was cleared, like the other commands the car
 /// could not serve, so that a script sees it.
-pub fn clear(elm: &mut Elm327, as_json: bool) -> i32 {
+pub(crate) fn clear(elm: &mut Elm327, as_json: bool) -> i32 {
     let mut obd = Obd2::new(elm);
     let result = obd.clear_faults();
     let code = if result.is_ok() { 0 } else { 4 };

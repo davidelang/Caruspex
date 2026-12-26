@@ -22,7 +22,7 @@ const AUTOMATIC: &str = "-auto.json";
 /// A report that waits. `id` is its file name.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Waiting {
+pub(crate) struct Waiting {
     pub id: String,
     /// Seconds since 1970.
     pub when: u64,
@@ -31,14 +31,14 @@ pub struct Waiting {
 
 /// A report the receiver took.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Sent {
+pub(crate) struct Sent {
     pub number: String,
     pub when: u64,
     /// The first line of the error, to tell them apart.
     pub title: String,
 }
 
-pub struct Queue {
+pub(crate) struct Queue {
     pub dir: PathBuf,
 }
 
@@ -51,12 +51,12 @@ fn when_of(name: &str) -> Option<u64> {
 }
 
 /// Whether a file of this name in the folder is one of the queue.
-pub fn is_ours(name: &str) -> bool {
+pub(crate) fn is_ours(name: &str) -> bool {
     when_of(name).is_some() || name == SENT_FILE || name == PART
 }
 
 impl Queue {
-    pub fn new(dir: PathBuf) -> Self {
+    pub(crate) fn new(dir: PathBuf) -> Self {
         Self { dir }
     }
 
@@ -74,7 +74,7 @@ impl Queue {
 
     /// Puts a released report into the queue and returns its id. The oldest
     /// one makes room when it is full; the same report waits only once.
-    pub fn put(&self, body: &str, automatic: bool, now: u64) -> io::Result<String> {
+    pub(crate) fn put(&self, body: &str, automatic: bool, now: u64) -> io::Result<String> {
         if body.len() > REPORT_BYTES {
             return Err(io::ErrorKind::FileTooLarge.into());
         }
@@ -106,7 +106,7 @@ impl Queue {
     }
 
     /// What waits, oldest first. Reports past their time go here.
-    pub fn waiting(&self, now: u64) -> Vec<Waiting> {
+    pub(crate) fn waiting(&self, now: u64) -> Vec<Waiting> {
         let mut waiting = Vec::new();
         for (when, id) in self.names() {
             // Also one from the future: the clock was wrong, and it would
@@ -126,7 +126,7 @@ impl Queue {
     }
 
     /// The text of a waiting report. A damaged file is thrown away.
-    pub fn read(&self, id: &str) -> Option<String> {
+    pub(crate) fn read(&self, id: &str) -> Option<String> {
         when_of(id)?;
         let path = self.dir.join(id);
         let small = fs::metadata(&path).ok()?.len() <= REPORT_BYTES as u64;
@@ -144,7 +144,7 @@ impl Queue {
     }
 
     /// Takes a report out of the queue. Only names the queue gave.
-    pub fn remove(&self, id: &str) {
+    pub(crate) fn remove(&self, id: &str) {
         if when_of(id).is_some() {
             let _ = fs::remove_file(self.dir.join(id));
         }
@@ -152,7 +152,7 @@ impl Queue {
 
     /// Everything that waits, or only what was released by the setting for
     /// automatic reports.
-    pub fn clear(&self, only_automatic: bool) {
+    pub(crate) fn clear(&self, only_automatic: bool) {
         for (_, id) in self.names() {
             if !only_automatic || id.ends_with(AUTOMATIC) {
                 self.remove(&id);
@@ -161,14 +161,14 @@ impl Queue {
     }
 
     /// The sent reports, newest first.
-    pub fn sent(&self) -> Vec<Sent> {
+    pub(crate) fn sent(&self) -> Vec<Sent> {
         fs::read_to_string(self.dir.join(SENT_FILE))
             .ok()
             .and_then(|text| serde_json::from_str(&text).ok())
             .unwrap_or_default()
     }
 
-    pub fn add_sent(&self, number: String, title: String, now: u64) {
+    pub(crate) fn add_sent(&self, number: String, title: String, now: u64) {
         let mut sent = self.sent();
         sent.insert(
             0,
@@ -185,7 +185,7 @@ impl Queue {
         }
     }
 
-    pub fn forget_sent(&self) {
+    pub(crate) fn forget_sent(&self) {
         let _ = fs::remove_file(self.dir.join(SENT_FILE));
     }
 }
