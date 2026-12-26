@@ -1,7 +1,7 @@
 // The way a connection went, kept per car and tried first next time.
 import { describe, expect, it } from "vitest";
 import type { GarageCar } from "../api";
-import { addCheck, addFuel, assignIds, addTrip, createManualCar, findCar, findDedicatedCar, garageStore, importGarage, latestOdometer, rememberConnection, rememberedRoute, removeCar, removeDedicatedAdapter, serialiseGarage, setDedicatedAdapter, setManualVin, setNote, updateCarFingerprint, legacyCarId } from "./garage";
+import { addCheck, addFuel, assignIds, addTrip, createManualCar, findCar, findDedicatedCar, garageStore, importGarage, latestOdometer, rememberConnection, rememberedRoute, removeCar, removeDedicatedAdapter, replaceDedicatedAdapters, cannotConfirmAutomatically, serialiseGarage, setDedicatedAdapter, setManualVin, setNote, updateCarFingerprint, legacyCarId } from "./garage";
 
 function car(vin: string, lastSeen: string, connection?: GarageCar["connection"]): GarageCar {
   return {
@@ -343,5 +343,85 @@ describe("uniform car ids and manual VINs", () => {
     expect(fp?.pidBitmaps).toEqual(["BE3FB813", "80018001"]);
     expect(fp?.ecuAddresses).toEqual(["7E8", "7E9"]);
     expect(fp?.ecuName).toBe("ECM-EngineControl");
+  });
+});
+
+describe("two devices, blank manual cars, and adapter replacement", () => {
+  const blank = (id: string, name: string, extra: Partial<GarageCar> = {}): GarageCar => ({
+    id,
+    vin: "",
+    name,
+    description: "",
+    bodyStyle: 0,
+    note: "",
+    firstSeen: "2026-12-20T10:00:00",
+    lastSeen: "2026-12-20T10:00:00",
+    checks: [],
+    trips: [],
+    fuel: [],
+    services: [],
+    ...extra,
+  });
+  const fp = { protocol: "1", pidBitmaps: ["BF9FB910"], o2Layout: "13:33", obdStandard: 1 };
+
+  it("gives the same fingerprint car the same id on two devices", () => {
+    garageStore.set({ cars: [], loaded: true });
+    const a = createManualCar("E-350", "", fp);
+    garageStore.set({ cars: [], loaded: true });
+    const b = createManualCar("Van", "", fp);
+    expect(a).toBe(b);
+  });
+
+  it("merges a car created blank on one device with the same fingerprinted car from another device", () => {
+    // Device A created the car blank (random id) and learned the fingerprint later.
+    garageStore.set({ cars: [blank("car-0123456789ab", "E-350", { fingerprint: fp, note: "A" })], loaded: true });
+    // Device B created it from the connect prompt, so its id comes from the fingerprint.
+    garageStore.set({ cars: [], loaded: true });
+    const bId = createManualCar("Van", "", fp);
+    const backup = serialiseGarage();
+    expect(bId).not.toBe("car-0123456789ab");
+    garageStore.set({ cars: [blank("car-0123456789ab", "E-350", { fingerprint: fp, note: "A" })], loaded: true });
+    importGarage(backup);
+    const cars = garageStore.get().cars;
+    expect(cars).toHaveLength(1);
+    expect(cars[0]!.id).toBe("car-0123456789ab");
+    expect(cars[0]!.note).toBe("A");
+  });
+
+  it("does not merge by fingerprint when one side has two cars with that fingerprint", () => {
+    garageStore.set({ cars: [], loaded: true });
+    createManualCar("E-350 A", "", fp);
+    createManualCar("E-350 B", "", fp);
+    const backup = serialiseGarage();
+    garageStore.set({ cars: [blank("car-0123456789ab", "Blank", { fingerprint: fp })], loaded: true });
+    importGarage(backup);
+    expect(garageStore.get().cars).toHaveLength(3);
+  });
+
+  it("does not merge two blank cars that have no fingerprint", () => {
+    garageStore.set({ cars: [blank("car-aaaaaaaaaaa1", "One")], loaded: true });
+    importGarage(JSON.stringify({ cars: [blank("car-bbbbbbbbbbb2", "Two")] }));
+    expect(garageStore.get().cars).toHaveLength(2);
+  });
+
+  it("flags a car without a detected VIN and without a fingerprint as not automatically confirmable", () => {
+    expect(cannotConfirmAutomatically({ vin: "" })).toBe(true);
+    expect(cannotConfirmAutomatically({ vin: "1FTNE24W99HA00001", vinSource: "manual" })).toBe(true);
+    expect(cannotConfirmAutomatically({ vin: "1FTNE24W99HA00001", vinSource: "obd" })).toBe(false);
+    expect(cannotConfirmAutomatically({ vin: "", fingerprint: fp })).toBe(false);
+  });
+
+  it("replaces a failed dedicated adapter and keeps the car and its history", () => {
+    garageStore.set({ cars: [], loaded: true });
+    const oldAdapter = { kind: "ble", device: "AA:AA" };
+    const newAdapter = { kind: "ble", device: "BB:BB" };
+    const id = createManualCar("E-350", "", undefined, oldAdapter);
+    setNote(id, "history");
+    replaceDedicatedAdapters(id, newAdapter);
+    const car = findCar(id)!;
+    expect(car.dedicatedAdapters).toEqual([newAdapter]);
+    expect(car.note).toBe("history");
+    expect(findDedicatedCar(oldAdapter)).toBeUndefined();
+    expect(findDedicatedCar(newAdapter)?.id).toBe(id);
   });
 });

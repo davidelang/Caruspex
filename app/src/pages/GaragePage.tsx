@@ -10,11 +10,11 @@ import { VehicleDiagram } from "../components/VehicleDiagram";
 import { translator } from "../i18n";
 import { useAppEvent } from "../lib/hooks";
 import { navigate, openGarageReport, openReport } from "../shell/nav";
-import { carKey, importGarage, isoDate, latestOdometer, removeCar, removeDedicatedAdapter, serialiseGarage, setDedicatedAdapter, updateCarFingerprint, useGarage } from "../state/garage";
+import { cannotConfirmAutomatically, carKey, importGarage, isoDate, latestOdometer, removeCar, removeDedicatedAdapter, replaceDedicatedAdapters, serialiseGarage, setDedicatedAdapter, updateCarFingerprint, useGarage } from "../state/garage";
 import { useLiveValues } from "../state/liveView";
 import { selectGarageCar, useSession } from "../state/session";
 import { CarCard } from "./garage/CarCard";
-import { ManualCarDialog } from "./garage/dialogs";
+import { ManualCarDialog, UNCONFIRMABLE_TEXT } from "./garage/dialogs";
 import { FuelTab } from "./garage/FuelTab";
 import { HistoryTab } from "./garage/HistoryTab";
 import { LimitsTab } from "./garage/LimitsTab";
@@ -131,6 +131,7 @@ export default function GaragePage() {
   if (car) {
     if (car.description) meta.push(car.description);
     meta.push(car.vin ? tr("VIN %1", car.vin) : tr("Ohne VIN"));
+    if (cannotConfirmAutomatically(car)) meta.push(tr("nicht automatisch bestätigbar"));
     meta.push(tr("zuerst gesehen %1", shortDate(car.firstSeen)));
   }
   const isCurrent = !!car && selectedKey === current;
@@ -233,6 +234,20 @@ export default function GaragePage() {
                     >
                       {tr("Fester Adapter für dieses Fahrzeug")}
                     </Check>
+                  </div>
+                ) : null}
+                {cannotConfirmAutomatically(car) ? (
+                  <Note icon="alert" tone="var(--warn)">
+                    {tr(UNCONFIRMABLE_TEXT)}
+                  </Note>
+                ) : null}
+                {currentAdapter &&
+                (car.dedicatedAdapters ?? []).length > 0 &&
+                !isDedicatedHere ? (
+                  <div className="garage-actions">
+                    <Button small icon="refresh" onClick={() => replaceDedicatedAdapters(selectedKey, currentAdapter)}>
+                      {tr("Festen Adapter durch den verbundenen Adapter ersetzen")}
+                    </Button>
                   </div>
                 ) : null}
                 {(car.dedicatedAdapters ?? []).length > 0 ? (

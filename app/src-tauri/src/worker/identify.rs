@@ -1383,7 +1383,7 @@ impl<P: IdProbe> FlowHandler for IdentifyRunner<'_, P> {
     }
 
     fn finish(&mut self, terminal: IdStep) {
-        let (outcome, car_id) = match terminal {
+        let (mut outcome, mut car_id) = match terminal {
             IdStep::SelectDedicated => (
                 "selected".to_string(),
                 self.dedicated_car_id.clone().unwrap_or_default(),
@@ -1438,6 +1438,28 @@ impl<P: IdProbe> FlowHandler for IdentifyRunner<'_, P> {
                 ("chooseNewOrLink".to_string(), String::new())
             }
         };
+        // Common case: one saved car and one adapter. When identification
+        // cannot name the car (no match, or only a weak match) and the one
+        // saved car does not contradict what the connected car reports, and
+        // the adapter is not a dedicated adapter that looked moved, select
+        // that car instead of asking. With several saved cars the prompt stays.
+        if (outcome == "chooseNewOrLink" || outcome == "chooseAmong")
+            && !self.adapter_mismatch
+            && self.garage.len() == 1
+        {
+            let only = &self.garage[0];
+            if !saved_car_contradicts(only, &self.vin, &self.fingerprint) {
+                let id = if only.id.is_empty() {
+                    only.vin.clone()
+                } else {
+                    only.id.clone()
+                };
+                if !id.is_empty() {
+                    outcome = "selected".to_string();
+                    car_id = id;
+                }
+            }
+        }
         self.result = IdentificationResult {
             outcome,
             car_id,
@@ -1449,6 +1471,71 @@ impl<P: IdProbe> FlowHandler for IdentifyRunner<'_, P> {
             terminal: Some(terminal),
         };
     }
+}
+
+/// True when a saved car disagrees with the connected car on a field both
+/// have: a detected VIN, or any fingerprint field. A field missing on either
+/// side is not a disagreement. A VIN the owner typed is compared like any
+/// stored VIN.
+fn saved_car_contradicts(saved: &GarageSnapshotCar, vin: &str, seen: &CarFingerprint) -> bool {
+    if !vin.is_empty() && !saved.vin.is_empty() && !saved.vin.eq_ignore_ascii_case(vin) {
+        return true;
+    }
+    let Some(fp) = saved.fingerprint.as_ref() else {
+        return false;
+    };
+    let strs = [
+        (&fp.ecu_serial, &seen.ecu_serial),
+        (&fp.calid, &seen.calid),
+        (&fp.cvn, &seen.cvn),
+        (&fp.part_number, &seen.part_number),
+        (&fp.software_version, &seen.software_version),
+        (&fp.hardware_version, &seen.hardware_version),
+        (&fp.o2_layout, &seen.o2_layout),
+        (&fp.protocol, &seen.protocol),
+        (&fp.ecu_name, &seen.ecu_name),
+    ];
+    if strs
+        .iter()
+        .any(|(a, b)| !a.is_empty() && !b.is_empty() && a != b)
+    {
+        return true;
+    }
+    // Bitmap slots are positional (0100, 0120, ...): compare slot by slot.
+    if fp
+        .pid_bitmaps
+        .iter()
+        .zip(&seen.pid_bitmaps)
+        .any(|(a, b)| !a.is_empty() && !b.is_empty() && a != b)
+    {
+        return true;
+    }
+    let lists = [
+        (&fp.ecu_addresses, &seen.ecu_addresses),
+        (&fp.supported_monitors, &seen.supported_monitors),
+    ];
+    if lists
+        .iter()
+        .any(|(a, b)| !a.is_empty() && !b.is_empty() && a != b)
+    {
+        return true;
+    }
+    if fp.compression_ignition.is_some()
+        && seen.compression_ignition.is_some()
+        && fp.compression_ignition != seen.compression_ignition
+    {
+        return true;
+    }
+    if fp.obd_standard.is_some()
+        && seen.obd_standard.is_some()
+        && fp.obd_standard != seen.obd_standard
+    {
+        return true;
+    }
+    if fp.fuel_type.is_some() && seen.fuel_type.is_some() && fp.fuel_type != seen.fuel_type {
+        return true;
+    }
+    false
 }
 
 /// Parses a Mode 09 0900 response into the set of supported InfoType ids.
@@ -2543,8 +2630,69 @@ mod tests {
             ..Default::default()
         };
         let res = IdentifyRunner::new(&mut probe, &garage, None).run();
-        assert_eq!(res.terminal, Some(IdStep::PromptPick));
+        // One saved car only: the common case selects it instead of asking.
+        assert_eq!(res.outcome, "selected");
+        assert_eq!(res.car_id, "car-222222222222");
+
+        // With another saved car in the Garage, the weak match still asks.
+        let mut garage2 = garage.clone();
+        garage2.push(GarageSnapshotCar {
+            id: "car-333333333333".into(),
+            name: "Other".into(),
+            vin: String::new(),
+            vin_source: String::new(),
+            fingerprint: Some(CarFingerprint {
+                protocol: "1".into(),
+                ..Default::default()
+            }),
+            dedicated_adapters: Vec::new(),
+        });
+        let mut probe = MockProbe {
+            protocol: "6".into(),
+            bitmaps: vec!["BE3FB813".into()],
+            can: false,
+            mode09: [0x04u8].into_iter().collect(),
+            calid: "CAL-NEW-1".into(),
+            ..Default::default()
+        };
+        let res = IdentifyRunner::new(&mut probe, &garage2, None).run();
         assert_eq!(res.outcome, "chooseAmong");
-        assert_eq!(res.candidates, vec!["car-222222222222"]);
+    }
+
+    #[test]
+    fn only_saved_car_without_fingerprint_is_selected_instead_of_asking() {
+        let blank = GarageSnapshotCar {
+            id: "car-444444444444".into(),
+            name: "E-350".into(),
+            vin: String::new(),
+            vin_source: String::new(),
+            fingerprint: None,
+            dedicated_adapters: Vec::new(),
+        };
+        let mut probe = e350_probe();
+        let res = IdentifyRunner::new(&mut probe, std::slice::from_ref(&blank), None).run();
+        assert_eq!(res.outcome, "selected");
+        assert_eq!(res.car_id, "car-444444444444");
+
+        // The only saved car contradicts the connected car: ask.
+        let other = GarageSnapshotCar {
+            fingerprint: Some(CarFingerprint {
+                protocol: "6".into(),
+                ..Default::default()
+            }),
+            ..blank.clone()
+        };
+        let mut probe = e350_probe();
+        let res = IdentifyRunner::new(&mut probe, &[other], None).run();
+        assert_eq!(res.outcome, "chooseNewOrLink");
+
+        // Two saved cars, neither recognised: ask.
+        let second = GarageSnapshotCar {
+            id: "car-555555555555".into(),
+            ..blank.clone()
+        };
+        let mut probe = e350_probe();
+        let res = IdentifyRunner::new(&mut probe, &[blank, second], None).run();
+        assert_eq!(res.outcome, "chooseNewOrLink");
     }
 }

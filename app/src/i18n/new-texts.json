@@ -886,5 +886,77 @@
    "id": "VIN (opsional)",
    "he": "VIN (לא חובה)"
   }
+ },
+ {
+  "context": "caruspex::GaragePage",
+  "de": "Dieses Fahrzeug kann nicht automatisch bestätigt werden: Es meldet keine VIN, und es gibt keinen Fingerabdruck. Ordne ihm am besten einen Adapter fest zu. Geht dieser Adapter kaputt, kannst du ihn später durch einen anderen ersetzen.",
+  "en": "This vehicle cannot be confirmed automatically: it reports no VIN, and there is no fingerprint. It is best to dedicate an adapter to it. If that adapter fails, you can replace it with another one later.",
+  "tr": {
+   "es": "Este vehículo no se puede confirmar automáticamente: no informa de un VIN y no hay huella. Lo mejor es dedicarle un adaptador. Si ese adaptador falla, más adelante puedes sustituirlo por otro.",
+   "fr": "Ce véhicule ne peut pas être confirmé automatiquement : il ne fournit pas de VIN et il n'y a pas d'empreinte. Le mieux est de lui dédier un adaptateur. Si cet adaptateur tombe en panne, vous pourrez le remplacer plus tard par un autre.",
+   "pt": "Este veículo não pode ser confirmado automaticamente: não informa um VIN e não há impressão digital. O melhor é dedicar um adaptador a ele. Se esse adaptador falhar, pode substituí-lo mais tarde por outro.",
+   "it": "Questo veicolo non può essere confermato automaticamente: non comunica un VIN e non c'è un'impronta. È meglio dedicargli un adattatore. Se quell'adattatore si guasta, potrai sostituirlo in seguito con un altro.",
+   "nl": "Dit voertuig kan niet automatisch worden bevestigd: het meldt geen VIN en er is geen vingerafdruk. Wijs er het best een vaste adapter aan toe. Als die adapter kapotgaat, kun je hem later door een andere vervangen.",
+   "pl": "Tego pojazdu nie można potwierdzić automatycznie: nie zgłasza numeru VIN i nie ma odcisku. Najlepiej przypisać mu dedykowany adapter. Jeśli ten adapter ulegnie awarii, można go później zastąpić innym.",
+   "cs": "Toto vozidlo nelze automaticky potvrdit: nehlásí VIN a není k dispozici otisk. Nejlepší je přiřadit mu vyhrazený adaptér. Pokud se tento adaptér pokazí, můžete jej později nahradit jiným.",
+   "ru": "Этот автомобиль нельзя подтвердить автоматически: он не сообщает VIN, и отпечатка нет. Лучше закрепить за ним постоянный адаптер. Если этот адаптер выйдет из строя, позже его можно заменить другим.",
+   "uk": "Цей автомобіль не можна підтвердити автоматично: він не повідомляє VIN, і відбитка немає. Найкраще закріпити за ним постійний адаптер. Якщо цей адаптер вийде з ладу, пізніше його можна замінити іншим.",
+   "tr": "Bu araç otomatik olarak doğrulanamaz: VIN bildirmiyor ve parmak izi yok. En iyisi ona sabit bir adaptör ayırmaktır. Bu adaptör bozulursa daha sonra başka bir adaptörle değiştirebilirsiniz.",
+   "ar": "لا يمكن تأكيد هذه المركبة تلقائيًا: فهي لا تُبلغ عن رقم VIN ولا توجد بصمة. من الأفضل تخصيص محوّل لها. إذا تعطل هذا المحوّل، يمكنك استبداله بآخر لاحقًا.",
+   "zh": "无法自动确认此车辆：它不报告 VIN，也没有指纹。最好为其指定一个专用适配器。如果该适配器损坏，之后可以用另一个替换。",
+   "ja": "この車両は自動的に確認できません。VIN を報告せず、フィンガープリントもありません。専用のアダプターを割り当てることをおすすめします。そのアダプターが故障した場合は、後で別のアダプターに交換できます。",
+   "ko": "이 차량은 자동으로 확인할 수 없습니다. VIN을 보고하지 않으며 지문도 없습니다. 전용 어댑터를 지정하는 것이 좋습니다. 해당 어댑터가 고장 나면 나중에 다른 어댑터로 교체할 수 있습니다.",
+   "hi": "इस वाहन की स्वचालित रूप से पुष्टि नहीं की जा सकती: यह VIN नहीं बताता और कोई फ़िंगरप्रिंट नहीं है। इसके लिए एक समर्पित अडैप्टर रखना सबसे अच्छा है। यदि वह अडैप्टर खराब हो जाए, तो बाद में उसे दूसरे से बदला जा सकता है।",
+   "id": "Kendaraan ini tidak dapat dikonfirmasi secara otomatis: kendaraan tidak melaporkan VIN dan tidak ada sidik jari. Sebaiknya khususkan satu adaptor untuknya. Jika adaptor itu rusak, nanti dapat diganti dengan adaptor lain.",
+   "he": "לא ניתן לאשר את הרכב הזה באופן אוטומטי: הוא לא מוסר VIN, ואין לו טביעת אצבע. עדיף להקצות לו מתאם קבוע. אם המתאם הזה מתקלקל, אפשר להחליף אותו מאוחר יותר במתאם אחר."
+  }
+ },
+ {
+  "context": "caruspex::GaragePage",
+  "de": "nicht automatisch bestätigbar",
+  "en": "cannot be confirmed automatically",
+  "tr": {
+   "es": "no se puede confirmar automáticamente",
+   "fr": "confirmation automatique impossible",
+   "pt": "não pode ser confirmado automaticamente",
+   "it": "non confermabile automaticamente",
+   "nl": "niet automatisch te bevestigen",
+   "pl": "nie można potwierdzić automatycznie",
+   "cs": "nelze automaticky potvrdit",
+   "ru": "нельзя подтвердить автоматически",
+   "uk": "не можна підтвердити автоматично",
+   "tr": "otomatik olarak doğrulanamaz",
+   "ar": "لا يمكن التأكيد تلقائيًا",
+   "zh": "无法自动确认",
+   "ja": "自動確認不可",
+   "ko": "자동 확인 불가",
+   "hi": "स्वचालित रूप से पुष्टि नहीं हो सकती",
+   "id": "tidak dapat dikonfirmasi otomatis",
+   "he": "לא ניתן לאשר באופן אוטומטי"
+  }
+ },
+ {
+  "context": "caruspex::GaragePage",
+  "de": "Festen Adapter durch den verbundenen Adapter ersetzen",
+  "en": "Replace the dedicated adapter with the connected adapter",
+  "tr": {
+   "es": "Sustituir el adaptador dedicado por el adaptador conectado",
+   "fr": "Remplacer l'adaptateur dédié par l'adaptateur connecté",
+   "pt": "Substituir o adaptador dedicado pelo adaptador ligado",
+   "it": "Sostituisci l'adattatore dedicato con l'adattatore collegato",
+   "nl": "Vaste adapter vervangen door de verbonden adapter",
+   "pl": "Zastąp dedykowany adapter podłączonym adapterem",
+   "cs": "Nahradit vyhrazený adaptér připojeným adaptérem",
+   "ru": "Заменить постоянный адаптер подключённым адаптером",
+   "uk": "Замінити постійний адаптер підключеним адаптером",
+   "tr": "Sabit adaptörü bağlı adaptörle değiştir",
+   "ar": "استبدال المحوّل المخصص بالمحوّل المتصل",
+   "zh": "用已连接的适配器替换专用适配器",
+   "ja": "専用アダプターを接続中のアダプターに置き換える",
+   "ko": "전용 어댑터를 연결된 어댑터로 교체",
+   "hi": "समर्पित अडैप्टर को जुड़े हुए अडैप्टर से बदलें",
+   "id": "Ganti adaptor khusus dengan adaptor yang terhubung",
+   "he": "החלפת המתאם הקבוע במתאם המחובר"
+  }
  }
 ]

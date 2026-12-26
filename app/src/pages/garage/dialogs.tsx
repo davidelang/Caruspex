@@ -5,7 +5,7 @@ import { Modal } from "../../components/Modal";
 import { Button, Check, FieldLabel, Note, NumberInput, Select, TextInput } from "../../components/ui";
 import { translator } from "../../i18n";
 import { fromShown, MAX_PRICE, priceFromShown, priceToShown, priceUnit, shownUnit, toShown, usualPrice } from "../../lib/units";
-import { addFuel, carKey, createManualCar, isoDate, markServiceDone, serviceTemplates, setDedicatedAdapter, setService, updateCarFingerprint, useGarage } from "../../state/garage";
+import { addFuel, cannotConfirmAutomatically, carKey, createManualCar, isoDate, markServiceDone, serviceTemplates, setDedicatedAdapter, setService, updateCarFingerprint, useGarage } from "../../state/garage";
 import { dismissIdPrompt, selectGarageCar, useSession } from "../../state/session";
 import { cancelText } from "./shared";
 
@@ -247,9 +247,17 @@ export function ManualCarDialog({ onClose, onCreated }: { onClose: () => void; o
           <TextInput value={vin} onChange={setVin} />
         </FormRow>
       </div>
+      <Note icon="alert" tone="var(--warn)">
+        {tr(UNCONFIRMABLE_TEXT)}
+      </Note>
     </Modal>
   );
 }
+
+// Shown when a car has no VIN and no fingerprint, so it cannot be recognised
+// again from what the vehicle answers.
+export const UNCONFIRMABLE_TEXT =
+  "Dieses Fahrzeug kann nicht automatisch bestätigt werden: Es meldet keine VIN, und es gibt keinen Fingerabdruck. Ordne ihm am besten einen Adapter fest zu. Geht dieser Adapter kaputt, kannst du ihn später durch einen anderen ersetzen.";
 
 // Connect-time vehicle identification prompt driven by session.pendingIdPrompt.
 export function VehicleIdPromptHost() {
@@ -368,6 +376,11 @@ export function VehicleIdPromptHost() {
             </>
           ) : null}
         </div>
+        {creatingNew && cannotConfirmAutomatically({ vin: "", fingerprint: prompt.fingerprint }) ? (
+          <Note icon="alert" tone="var(--warn)">
+            {tr(UNCONFIRMABLE_TEXT)}
+          </Note>
+        ) : null}
         {prompt.adapter ? (
           <Check checked={dedicated} onChange={setDedicated}>
             {prompt.outcome === "confirmMovedAdapter"
