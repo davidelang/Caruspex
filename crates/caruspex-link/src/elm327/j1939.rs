@@ -106,6 +106,8 @@ impl Elm327 {
         rates_kbit: &[u32],
     ) -> Result<u32, String> {
         if !self.can_allowed {
+            // Refused before the trace is started afresh.
+            self.trace.car_did_not_answer = false;
             return Err(l(
                 "Dieses Auto darf nie über CAN gefragt werden, J1939 läuft aber über CAN.",
                 "This car must never be asked over CAN, but J1939 runs over CAN.",
@@ -205,6 +207,11 @@ impl Elm327 {
             self.j1939_kbit = 0;
         }
         self.protocol_id = '0';
+        // Only the truck stayed silent when the adapter answered and the way
+        // to it is still there. Listening reports a lost link, and an adapter
+        // that stopped answering leaves no prompt behind.
+        self.link_lost();
+        self.trace.car_did_not_answer = self.trace.adapter_answered && !self.lost && !self.silent;
         Err(l(
             "Auf dem J1939-Bus ist nichts zu hören.\n  - Zündung an? Lkw-Steuergeräte schweigen bei Zündung aus.\n  - Steckt der Adapter über das Adapterkabel in der 9-poligen Diagnosebuchse?\n  - Schwarze Buchse (Typ 1): 250 kbit/s, grüne Buchse (Typ 2): 500 kbit/s.",
             "Nothing can be heard on the J1939 bus.\n  - Ignition on? Truck control units stay silent with the ignition off.\n  - Is the adapter in the 9-pin diagnostic socket through the adapter cable?\n  - Black socket (type 1): 250 kbit/s, green socket (type 2): 500 kbit/s.",

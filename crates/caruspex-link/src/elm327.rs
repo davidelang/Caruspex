@@ -863,6 +863,11 @@ pub struct ConnectTrace {
     /// The last error line the adapter reported from the bus, e.g.
     /// "UNABLE TO CONNECT" or "CAN ERROR".
     pub bus_error: String,
+    /// The adapter answered and went through the protocol search, and the
+    /// attempt failed only because no control unit answered. The way to the
+    /// adapter itself was fine, so another way to the same adapter would
+    /// end the same way.
+    pub car_did_not_answer: bool,
 }
 
 /// The first line of a reply that is an error report of the adapter about
@@ -2539,6 +2544,11 @@ impl Elm327 {
             }
         }
 
+        // Only the car stayed silent when the adapter answered every command
+        // up to here and the way to it is still there. The listening above
+        // does not report a lost link or an adapter that stopped answering.
+        self.link_lost();
+        self.trace.car_did_not_answer = self.trace.adapter_answered && !self.lost && !self.silent;
         Err(l(
             "Kein Kontakt zum Steuergerät.\n  - Zündung an? (Motor darf aus sein)\n  - Stecker fest im OBD-Port?\n  - Manche Adapter brauchen einen zweiten Anlauf: abziehen, 10 s warten, neu stecken.",
             "No contact with the control unit.\n  - Ignition on? (The engine may be off)\n  - Plug firmly seated in the OBD port?\n  - Some adapters need a second attempt: unplug, wait 10 s, plug back in.",

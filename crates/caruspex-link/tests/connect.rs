@@ -603,3 +603,90 @@ fn j1939_is_refused_for_it_before_anything_is_sent() {
     );
     assert!(sent.lock().unwrap().is_empty());
 }
+
+// --- what a failed connect says about the car and the adapter ---------------
+
+/// An ELM327 whose way to the phone goes away once the protocol search is
+/// over: every command is answered, but the listening for bus traffic (ATMA)
+/// ends with the link lost and no prompt.
+struct LostWhileListening {
+    pending: Vec<u8>,
+    lost: bool,
+}
+
+impl Transport for LostWhileListening {
+    fn write(&mut self, data: &[u8]) -> bool {
+        let cmd = normalize(data);
+        if cmd.starts_with("ATMA") {
+            self.lost = true;
+            self.pending.clear();
+            return true;
+        }
+        self.pending = answer(&[match cmd.as_str() {
+            "ATZ" => "ELM327 v1.5",
+            c if c.starts_with("AT") => "OK",
+            c if c.starts_with("ST") => "?",
+            _ => "NO DATA",
+        }]);
+        true
+    }
+    fn read(&mut self, _timeout_ms: u64) -> Vec<u8> {
+        std::mem::take(&mut self.pending)
+    }
+    fn flush_input(&mut self) {
+        self.pending.clear();
+    }
+    fn name(&self) -> String {
+        "lost while listening".into()
+    }
+    fn lost(&mut self) -> bool {
+        self.lost
+    }
+}
+
+#[test]
+fn a_silent_car_is_noted_as_the_car_not_answering() {
+    let sent = Arc::new(Mutex::new(Vec::new()));
+    let mut elm = Elm327::new();
+    assert!(elm.connect(Box::new(silent_car(sent)), "54312678").is_err());
+    // The note stays after the failed attempt let go of the port.
+    elm.disconnect();
+    let trace = elm.connect_trace();
+    assert!(trace.adapter_answered);
+    assert!(trace.car_did_not_answer);
+}
+
+#[test]
+fn an_adapter_that_never_answers_is_not_noted_as_the_car() {
+    let rule = |_c: &str| Some(Vec::new());
+    let t = InterceptTransport::new(
+        Box::new(FakeAdapter::new(DemoAdapter::CloneV15, true, 0.0)),
+        rule,
+    );
+    let mut elm = Elm327::new();
+    elm.set_timeout_scale(0.01);
+    assert!(elm.connect(Box::new(t), "6").is_err());
+    let trace = elm.connect_trace();
+    assert!(!trace.adapter_answered);
+    assert!(!trace.car_did_not_answer);
+}
+
+#[test]
+fn a_link_lost_while_listening_is_not_noted_as_the_car() {
+    let mut elm = Elm327::new();
+    elm.set_timeout_scale(0.01);
+    let t = LostWhileListening {
+        pending: Vec::new(),
+        lost: false,
+    };
+    assert!(elm.connect(Box::new(t), "6").is_err());
+    let trace = elm.connect_trace();
+    assert!(trace.adapter_answered);
+    assert!(!trace.car_did_not_answer);
+}
+
+#[test]
+fn a_good_connect_is_not_noted_as_the_car_not_answering() {
+    let elm = connect(FakeAdapter::new(DemoAdapter::GenuineV14b, true, 0.0), "6");
+    assert!(!elm.connect_trace().car_did_not_answer);
+}

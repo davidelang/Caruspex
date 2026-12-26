@@ -86,6 +86,16 @@ impl Drop for WifiBindGuard {
     }
 }
 
+/// Whether classic Bluetooth is tried after Bluetooth LE did not lead to a
+/// connection: the adapter has classic Bluetooth, the user did not cancel
+/// the attempt, and the failure was not only the car staying silent after
+/// the adapter itself had answered over Bluetooth LE. Classic Bluetooth
+/// reaches the same adapter and the same car, so it would only search the
+/// protocols again.
+fn classic_follows_failed_ble(classic: bool, cancelled: bool, car_did_not_answer: bool) -> bool {
+    classic && !cancelled && !car_did_not_answer
+}
+
 impl Worker {
     /// Hands a ready transport to the ELM327 driver and reports the result.
     pub(super) fn finish_connect(
@@ -642,8 +652,12 @@ impl Worker {
             } else {
                 d.name.clone()
             };
-            // Bluetooth LE first, a dual-mode adapter then also gets the
-            // classic serial port as a second try.
+            // Bluetooth LE first. A dual-mode adapter also gets the classic
+            // serial port as a second try: when Bluetooth LE could not be
+            // opened, and also when it opened but the adapter did not get
+            // through the setup on it (no answer, or the link dropped). Not
+            // when the adapter answered over Bluetooth LE and only the car
+            // stayed silent.
             let mut transport: Option<Box<dyn Transport>> = None;
             if d.low_energy {
                 self.log(args(
@@ -676,7 +690,45 @@ impl Worker {
                     }
                 }
             }
-            if transport.is_none() && d.classic {
+            if let Some(opened_over_ble) = transport.take() {
+                self.route = ConnectRoute {
+                    kind: "ble".into(),
+                    device: d.id.clone(),
+                    name: d.name.clone(),
+                    kinds: ble::kinds(&d),
+                    ..ConnectRoute::default()
+                };
+                match self.try_connect(opened_over_ble, protocol_order) {
+                    Ok(()) => {
+                        self.emit(
+                            "ble_adapter_found",
+                            json!({ "id": d.id, "name": d.name, "kinds": ble::kinds(&d) }),
+                        );
+                        self.busy(false);
+                        self.refresh_status_and_faults();
+                        return;
+                    }
+                    Err(_) if self.stop_connecting() => return,
+                    Err(e) => {
+                        self.log(e.clone());
+                        error = e;
+                        // try_connect let go of the Bluetooth LE link.
+                        let car_did_not_answer = self.elm.connect_trace().car_did_not_answer;
+                        if car_did_not_answer {
+                            // The adapter answered, only the car did not.
+                            break;
+                        }
+                        if !classic_follows_failed_ble(d.classic, false, car_did_not_answer) {
+                            continue;
+                        }
+                    }
+                }
+            }
+            // Reached only when Bluetooth LE did not lead to a connection:
+            // it could not be opened, or it opened and the adapter or the
+            // link failed during the setup. The classic serial port is the
+            // second try then.
+            if d.classic {
                 self.log(args(
                     &w(
                         "Verbinde mit %1 über klassisches Bluetooth ...",
@@ -972,5 +1024,175 @@ impl Worker {
     pub(super) fn close_adapter(&mut self) {
         self.end_connection();
         self.emit("closed", json!({}));
+    }
+}
+
+#[cfg(test)]
+mod bluetooth_fallback_tests {
+    use super::classic_follows_failed_ble;
+
+    /// One try over Bluetooth LE or classic Bluetooth: the link could not be
+    /// opened, or it opened and the adapter setup on it ended this way.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    enum BtStep {
+        Ok,
+        Failed,
+        /// Bluetooth LE opened, the adapter answered and went through the
+        /// protocol search, and only the car did not answer.
+        CarSilent,
+        /// The user cancelled the connection attempt.
+        Cancelled,
+    }
+
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    enum BtLink {
+        Ble,
+        Classic,
+    }
+
+    /// How connecting to one Bluetooth adapter ends.
+    #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+    struct BtConnectOutcome {
+        /// The link the connection succeeded over.
+        connected: Option<BtLink>,
+        ble_tried: bool,
+        classic_tried: bool,
+        /// Bluetooth LE opened, its setup failed, and the link was closed
+        /// before classic Bluetooth was tried.
+        ble_closed_before_classic: bool,
+        cancelled: bool,
+    }
+
+    /// The order `Worker::open_ble` tries one adapter in: Bluetooth LE first
+    /// (opening it, then the adapter setup on it), then classic Bluetooth when
+    /// the adapter has it and Bluetooth LE did not lead to a connection,
+    /// unless the user cancelled. Whether classic follows a failed Bluetooth
+    /// LE attempt is decided by the same `classic_follows_failed_ble` that
+    /// `open_ble` asks.
+    fn bluetooth_connect_order(
+        low_energy: bool,
+        classic: bool,
+        ble_open: BtStep,
+        ble_setup: BtStep,
+        classic_open: BtStep,
+        classic_setup: BtStep,
+    ) -> BtConnectOutcome {
+        let mut out = BtConnectOutcome::default();
+        let mut ble_failed = !low_energy;
+        if low_energy {
+            out.ble_tried = true;
+            let cancelled = ble_open == BtStep::Cancelled
+                || (ble_open == BtStep::Ok && ble_setup == BtStep::Cancelled);
+            if cancelled {
+                out.cancelled = true;
+                return out;
+            }
+            if ble_open == BtStep::Ok && ble_setup == BtStep::Ok {
+                out.connected = Some(BtLink::Ble);
+                return out;
+            }
+            ble_failed = true;
+            let car_did_not_answer = ble_open == BtStep::Ok && ble_setup == BtStep::CarSilent;
+            if !classic_follows_failed_ble(classic, cancelled, car_did_not_answer) {
+                return out;
+            }
+            out.ble_closed_before_classic = ble_open == BtStep::Ok;
+        }
+        if ble_failed && classic {
+            out.classic_tried = true;
+            if classic_open == BtStep::Cancelled
+                || (classic_open == BtStep::Ok && classic_setup == BtStep::Cancelled)
+            {
+                out.cancelled = true;
+            } else if classic_open == BtStep::Ok && classic_setup == BtStep::Ok {
+                out.connected = Some(BtLink::Classic);
+            }
+        }
+        out
+    }
+
+    use BtStep::{Cancelled, CarSilent, Failed, Ok};
+
+    #[test]
+    fn ble_open_and_setup_succeed_uses_ble_without_classic() {
+        let out = bluetooth_connect_order(true, true, Ok, Ok, Ok, Ok);
+        assert_eq!(out.connected, Some(BtLink::Ble));
+        assert!(out.ble_tried);
+        assert!(!out.classic_tried);
+        assert!(!out.ble_closed_before_classic);
+    }
+
+    #[test]
+    fn ble_open_failure_falls_back_to_classic() {
+        let out = bluetooth_connect_order(true, true, Failed, Failed, Ok, Ok);
+        assert_eq!(out.connected, Some(BtLink::Classic));
+        assert!(out.ble_tried && out.classic_tried);
+        // Bluetooth LE never opened, so there was nothing to close.
+        assert!(!out.ble_closed_before_classic);
+    }
+
+    #[test]
+    fn ble_setup_failure_closes_ble_and_falls_back_to_classic() {
+        // Bluetooth LE opened, then the link dropped or the adapter did not
+        // answer during the setup.
+        let out = bluetooth_connect_order(true, true, Ok, Failed, Ok, Ok);
+        assert_eq!(out.connected, Some(BtLink::Classic));
+        assert!(out.classic_tried);
+        assert!(out.ble_closed_before_classic);
+        assert!(!out.cancelled);
+    }
+
+    #[test]
+    fn ble_adapter_answered_and_car_silent_does_not_fall_back_to_classic() {
+        // Bluetooth LE opened, the adapter answered through the whole protocol
+        // search, and no control unit answered (ignition off, for example).
+        let out = bluetooth_connect_order(true, true, Ok, CarSilent, Ok, Ok);
+        assert_eq!(out.connected, None);
+        assert!(out.ble_tried);
+        assert!(!out.classic_tried);
+        assert!(!out.ble_closed_before_classic);
+        assert!(!out.cancelled);
+    }
+
+    #[test]
+    fn cancel_during_ble_does_not_fall_back_to_classic() {
+        for (ble_open, ble_setup) in [(Cancelled, Ok), (Ok, Cancelled)] {
+            let out = bluetooth_connect_order(true, true, ble_open, ble_setup, Ok, Ok);
+            assert_eq!(
+                out,
+                BtConnectOutcome {
+                    ble_tried: true,
+                    cancelled: true,
+                    ..BtConnectOutcome::default()
+                },
+                "{ble_open:?} {ble_setup:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn ble_only_adapter_does_not_try_classic() {
+        for (ble_open, ble_setup) in [(Failed, Failed), (Ok, Failed)] {
+            let out = bluetooth_connect_order(true, false, ble_open, ble_setup, Ok, Ok);
+            assert_eq!(out.connected, None);
+            assert!(!out.classic_tried, "{ble_open:?} {ble_setup:?}");
+        }
+    }
+
+    #[test]
+    fn ble_and_classic_both_fail_connects_nowhere() {
+        for (classic_open, classic_setup) in [(Failed, Ok), (Ok, Failed)] {
+            let out = bluetooth_connect_order(true, true, Ok, Failed, classic_open, classic_setup);
+            assert_eq!(out.connected, None);
+            assert!(out.classic_tried);
+            assert!(!out.cancelled);
+        }
+    }
+
+    #[test]
+    fn classic_only_adapter_tries_classic_only() {
+        let out = bluetooth_connect_order(false, true, Failed, Failed, Ok, Ok);
+        assert_eq!(out.connected, Some(BtLink::Classic));
+        assert!(!out.ble_tried && out.classic_tried);
     }
 }
