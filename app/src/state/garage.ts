@@ -722,6 +722,15 @@ export function replaceDedicatedAdapters(id: string, adapter: AdapterKey): void 
   );
 }
 
+// Whether the Garage offers "Not this vehicle, save as new car" for the car
+// shown: the app is connected, the shown car is the one the session stores
+// under, and the connected vehicle reported no VIN. A car confirmed by a VIN
+// the ECU reported needs no such correction; a car without a VIN was picked by
+// its fingerprint, its dedicated adapter, the one-saved-car rule or the owner.
+export function canSaveConnectedAsNewCar(connected: boolean, isCurrent: boolean, detectedVin: string): boolean {
+  return connected && isCurrent && detectedVin.trim() === "";
+}
+
 // A car that reports no VIN and has no fingerprint cannot be recognised again
 // from what the vehicle answers. Only a dedicated adapter can then point to it.
 export function cannotConfirmAutomatically(car: Pick<GarageCar, "vin" | "vinSource" | "fingerprint">): boolean {

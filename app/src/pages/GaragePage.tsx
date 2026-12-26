@@ -10,7 +10,7 @@ import { VehicleDiagram } from "../components/VehicleDiagram";
 import { translator } from "../i18n";
 import { useAppEvent } from "../lib/hooks";
 import { navigate, openGarageReport, openReport } from "../shell/nav";
-import { cannotConfirmAutomatically, carKey, importGarage, isoDate, latestOdometer, removeCar, removeDedicatedAdapter, replaceDedicatedAdapters, serialiseGarage, setDedicatedAdapter, updateCarFingerprint, useGarage } from "../state/garage";
+import { canSaveConnectedAsNewCar, cannotConfirmAutomatically, carKey, importGarage, isoDate, latestOdometer, removeCar, removeDedicatedAdapter, replaceDedicatedAdapters, serialiseGarage, setDedicatedAdapter, updateCarFingerprint, useGarage } from "../state/garage";
 import { useLiveValues } from "../state/liveView";
 import { selectGarageCar, useSession } from "../state/session";
 import { CarCard } from "./garage/CarCard";
@@ -38,11 +38,13 @@ export default function GaragePage() {
   const route = useSession((s) => s.route);
   const lastFingerprint = useSession((s) => s.lastFingerprint);
   const sessionCarId = useSession((s) => s.carId || s.vin);
+  const detectedVin = useSession((s) => s.vin);
   const identity = useSession((s) => s.identity);
   const [selected, setSelected] = useState("");
   const [current, setCurrent] = useState("");
   const [tab, setTab] = useState(0);
   const [adding, setAdding] = useState(false);
+  const [savingAsNew, setSavingAsNew] = useState(false);
 
   // The connected car is marked and picked once it is recognised and in the
   // garage (MainWindow called setCurrentVin right after Garage::touch).
@@ -236,6 +238,13 @@ export default function GaragePage() {
                     </Check>
                   </div>
                 ) : null}
+                {canSaveConnectedAsNewCar(connected, isCurrent, detectedVin) ? (
+                  <div className="garage-actions">
+                    <Button small icon="car" onClick={() => setSavingAsNew(true)}>
+                      {tr("Nicht dieses Fahrzeug – als neues Auto speichern")}
+                    </Button>
+                  </div>
+                ) : null}
                 {cannotConfirmAutomatically(car) ? (
                   <Note icon="alert" tone="var(--warn)">
                     {tr(UNCONFIRMABLE_TEXT)}
@@ -312,6 +321,19 @@ export default function GaragePage() {
           onCreated={(id) => {
             setSelected(id);
             setAdding(false);
+          }}
+        />
+      ) : null}
+      {savingAsNew ? (
+        <ManualCarDialog
+          fingerprint={lastFingerprint ?? undefined}
+          onClose={() => setSavingAsNew(false)}
+          onCreated={(id) => {
+            // The new car becomes the car of this connection, so later checks
+            // and sessions are stored under it.
+            selectGarageCar(id);
+            setSelected(id);
+            setSavingAsNew(false);
           }}
         />
       ) : null}

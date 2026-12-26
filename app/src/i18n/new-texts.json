@@ -958,5 +958,29 @@
    "id": "Ganti adaptor khusus dengan adaptor yang terhubung",
    "he": "החלפת המתאם הקבוע במתאם המחובר"
   }
+ },
+ {
+  "context": "caruspex::GaragePage",
+  "de": "Nicht dieses Fahrzeug – als neues Auto speichern",
+  "en": "Not this vehicle — save as new car",
+  "tr": {
+   "es": "No es este vehículo: guardar como coche nuevo",
+   "fr": "Ce n'est pas ce véhicule – enregistrer comme nouveau véhicule",
+   "pt": "Não é este veículo – guardar como carro novo",
+   "it": "Non è questo veicolo – salva come nuova auto",
+   "nl": "Dit is niet dit voertuig – als nieuwe auto opslaan",
+   "pl": "To nie ten pojazd – zapisz jako nowy samochód",
+   "cs": "Toto není toto vozidlo – uložit jako nové auto",
+   "ru": "Это не тот автомобиль — сохранить как новый",
+   "uk": "Це не той автомобіль — зберегти як новий",
+   "tr": "Bu araç değil – yeni araç olarak kaydet",
+   "ar": "هذه ليست هذه المركبة – حفظ كسيارة جديدة",
+   "zh": "不是这辆车 — 保存为新车",
+   "ja": "この車両ではない — 新しい車として保存",
+   "ko": "이 차량이 아님 — 새 차로 저장",
+   "hi": "यह वह वाहन नहीं है — नई कार के रूप में सहेजें",
+   "id": "Bukan kendaraan ini – simpan sebagai mobil baru",
+   "he": "זה לא הרכב הזה – שמירה כרכב חדש"
+  }
  }
 ]

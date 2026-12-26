@@ -69,6 +69,18 @@ describe("Manual car UI & VehicleIdPromptHost", () => {
     expect(html).toContain("durch einen anderen ersetzen");
   });
 
+  it("offers to save the connected car as a new car, seeded with its fingerprint", () => {
+    const html = renderToStaticMarkup(
+      <ManualCarDialog
+        fingerprint={{ protocol: "1", pidBitmaps: ["BF9FB910"] }}
+        onClose={() => undefined}
+        onCreated={() => undefined}
+      />,
+    );
+    expect(html).toContain("Auto ohne VIN anlegen");
+    expect(html).toContain("Name");
+  });
+
   it("renders chooseNewOrLink prompt with dedicated adapter checkbox", () => {
     session.set({
       pendingIdPrompt: {

@@ -1,6 +1,6 @@
 // The dialogs of the garage: a service item, a service done, a fill-up.
 import { useId, useMemo, useState, type ReactNode } from "react";
-import type { GarageService } from "../../api";
+import type { CarFingerprint, GarageService } from "../../api";
 import { Modal } from "../../components/Modal";
 import { Button, Check, FieldLabel, Note, NumberInput, Select, TextInput } from "../../components/ui";
 import { translator } from "../../i18n";
@@ -216,14 +216,25 @@ export function FuelDialog({ vin, odometer, onClose }: { vin: string; odometer: 
 const NEW_CAR_SENTINEL = "__new__";
 
 // Create a garage car without a VIN.
-export function ManualCarDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+// `fingerprint` is the fingerprint of the connected car, when the new car is
+// created for it ("Not this vehicle, save as new car"). The connected adapter
+// is not passed on, so a dedicated binding of another car stays where it is.
+export function ManualCarDialog({
+  onClose,
+  onCreated,
+  fingerprint,
+}: {
+  onClose: () => void;
+  onCreated: (id: string) => void;
+  fingerprint?: CarFingerprint;
+}) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [vin, setVin] = useState("");
 
   const accept = () => {
     if (!name.trim()) return;
-    const id = createManualCar(name, description, undefined, undefined, vin);
+    const id = createManualCar(name, description, fingerprint, undefined, vin);
     onCreated(id);
     onClose();
   };

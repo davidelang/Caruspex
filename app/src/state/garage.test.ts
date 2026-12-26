@@ -1,7 +1,8 @@
+import { session, selectGarageCar } from "./session";
 // The way a connection went, kept per car and tried first next time.
 import { describe, expect, it } from "vitest";
 import type { GarageCar } from "../api";
-import { addCheck, addFuel, assignIds, addTrip, createManualCar, findCar, findDedicatedCar, garageStore, importGarage, latestOdometer, rememberConnection, rememberedRoute, removeCar, removeDedicatedAdapter, replaceDedicatedAdapters, cannotConfirmAutomatically, serialiseGarage, setDedicatedAdapter, setManualVin, setNote, updateCarFingerprint, legacyCarId } from "./garage";
+import { addCheck, addFuel, assignIds, addTrip, createManualCar, findCar, findDedicatedCar, garageStore, importGarage, latestOdometer, rememberConnection, rememberedRoute, removeCar, removeDedicatedAdapter, replaceDedicatedAdapters, cannotConfirmAutomatically, canSaveConnectedAsNewCar, serialiseGarage, setDedicatedAdapter, setManualVin, setNote, updateCarFingerprint, legacyCarId } from "./garage";
 
 function car(vin: string, lastSeen: string, connection?: GarageCar["connection"]): GarageCar {
   return {
@@ -423,5 +424,40 @@ describe("two devices, blank manual cars, and adapter replacement", () => {
     expect(car.note).toBe("history");
     expect(findDedicatedCar(oldAdapter)).toBeUndefined();
     expect(findDedicatedCar(newAdapter)?.id).toBe(id);
+  });
+});
+
+describe("not this vehicle, save as new car", () => {
+  const fp = { protocol: "1", pidBitmaps: ["BF9FB910"], o2Layout: "13:33", obdStandard: 1 };
+  const adapter = { kind: "ble", device: "AA:AA" };
+
+  it("is offered only for the connected car when the vehicle reported no VIN", () => {
+    expect(canSaveConnectedAsNewCar(true, true, "")).toBe(true);
+    expect(canSaveConnectedAsNewCar(true, true, "1FTNE24W99HA00001")).toBe(false);
+    expect(canSaveConnectedAsNewCar(true, false, "")).toBe(false);
+    expect(canSaveConnectedAsNewCar(false, true, "")).toBe(false);
+  });
+
+  it("creates the new car with the connected fingerprint, keeps the old car and its adapter, and switches the session", () => {
+    garageStore.set({ cars: [], loaded: true });
+    // The van was auto-selected (fingerprint or one-saved-car rule) as "E-350 A".
+    const oldId = createManualCar("E-350 A", "", fp, adapter);
+    session.set({ connected: true, carId: oldId, vin: "", lastFingerprint: fp });
+
+    // What ManualCarDialog does for this action: the fingerprint, no adapter.
+    const newId = createManualCar("E-350 B", "", fp, undefined, "");
+    selectGarageCar(newId);
+
+    expect(newId).not.toBe(oldId);
+    expect(session.get().carId).toBe(newId);
+    expect(garageStore.get().cars).toHaveLength(2);
+    const oldCar = findCar(oldId)!;
+    const newCar = findCar(newId)!;
+    expect(oldCar.name).toBe("E-350 A");
+    expect(oldCar.dedicatedAdapters).toEqual([adapter]);
+    expect(oldCar.fingerprint?.protocol).toBe("1");
+    expect(newCar.fingerprint).toMatchObject(fp);
+    expect(newCar.dedicatedAdapters ?? []).toEqual([]);
+    expect(findDedicatedCar(adapter)?.id).toBe(oldId);
   });
 });
