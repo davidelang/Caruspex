@@ -190,6 +190,25 @@ fn named_unit_header(unit: &str, protocol: char, can_29bit: bool) -> Option<Stri
     })
 }
 
+/// The legacy protocol whose headers the adapter speaks.
+///
+/// Protocol 4 (ISO 14230-4, 5 baud init) starts with the same slow
+/// initiation as ISO 9141-2. The key bytes the car sends back decide which
+/// of the two the ELM327 then speaks, so a car selected with ATSP4 can end
+/// up on ISO 9141-2, and ATDP says "ISO 9141-2" while the protocol number
+/// kept from the selection is still 4. The headers
+/// follow what ATDP names: ISO 9141-2 uses 686AF1 and 68xxF1, not the
+/// KWP2000 headers C233F1 and 81xxF1.
+fn legacy_protocol(elm: &Elm327) -> char {
+    let selected = elm.protocol_id();
+    let named = elm.protocol_text().to_ascii_uppercase();
+    if matches!(selected, '4' | '5') && named.contains("9141") {
+        '3'
+    } else {
+        selected
+    }
+}
+
 /// Default functional OBD-II header to restore on protocols 1 to 5.
 fn legacy_default_header(protocol_id: char) -> Option<&'static str> {
     match protocol_id {
@@ -301,7 +320,7 @@ impl<'a> CustomPidReader<'a> {
             let elm = self.uds.elm();
             if elm.connected()
                 && !elm.is_can()
-                && let Some(default) = legacy_default_header(elm.protocol_id())
+                && let Some(default) = legacy_default_header(legacy_protocol(elm))
             {
                 let command = format!("ATSH{default}");
                 // One retry: a single garbled or late answer is common on
@@ -331,14 +350,14 @@ impl<'a> CustomPidReader<'a> {
             )
             .to_string());
         }
-        if legacy_default_header(elm.protocol_id()).is_none() || !is_legacy_header(&pid.header) {
+        if legacy_default_header(legacy_protocol(elm)).is_none() || !is_legacy_header(&pid.header) {
             return Err(l(
                 "UDS geht über den ELM327 nur auf CAN; dieses Auto spricht ein anderes Protokoll.",
                 "UDS through the ELM327 needs CAN; this car speaks another protocol.",
             )
             .to_string());
         }
-        if !is_allowed_legacy_header(&pid.header, elm.protocol_id()) {
+        if !is_allowed_legacy_header(&pid.header, legacy_protocol(elm)) {
             return Err(l(
                 "Diese 3-Byte-Adresse ist für das offene Protokoll nicht zugelassen.",
                 "This 3-byte address is not allowed on the open protocol.",
@@ -366,7 +385,7 @@ impl<'a> CustomPidReader<'a> {
     /// are.
     fn resolved(&mut self, pid: &CustomPid) -> CustomPid {
         let elm = self.uds.elm();
-        let protocol = elm.protocol_id();
+        let protocol = legacy_protocol(elm);
         let unit = match symbolic_header(&pid.header) {
             Some("") | None
                 if pid.header.is_empty()
@@ -1336,7 +1355,7 @@ impl Drop for CustomPidReader<'_> {
             // Still on the physical header: the next request to the adapter
             // puts the default header back before it goes out.
             let elm = self.uds.elm();
-            if let Some(default) = legacy_default_header(elm.protocol_id()) {
+            if let Some(default) = legacy_default_header(legacy_protocol(elm)) {
                 elm.defer_legacy_restore(default);
             }
         }
