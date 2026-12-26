@@ -24,7 +24,7 @@ fn from_catalog(language: Language, key: &str) -> Option<String> {
 }
 
 /// The text in the active language.
-pub fn tr(context: &str, de: &str, en: &str) -> String {
+pub(crate) fn tr(context: &str, de: &str, en: &str) -> String {
     match language() {
         Language::German => de.to_string(),
         Language::English => en.to_string(),
@@ -39,18 +39,18 @@ pub fn w(de: &str, en: &str) -> String {
 }
 
 /// A text of the main window (Qt context caruspex::MainWindow).
-pub fn mw(de: &str, en: &str) -> String {
+pub(crate) fn mw(de: &str, en: &str) -> String {
     tr("caruspex::MainWindow", de, en)
 }
 
 /// A text of the command line (Qt context main).
-pub fn main_text(de: &str, en: &str) -> String {
+pub(crate) fn main_text(de: &str, en: &str) -> String {
     tr("main", de, en)
 }
 
 /// Fills %1 to %9 like QString::arg, in one pass, so an inserted text that
 /// itself contains "%2" is left alone.
-pub fn args(text: &str, values: &[&dyn std::fmt::Display]) -> String {
+pub(crate) fn args(text: &str, values: &[&dyn std::fmt::Display]) -> String {
     let mut out = String::with_capacity(text.len() + 16);
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {

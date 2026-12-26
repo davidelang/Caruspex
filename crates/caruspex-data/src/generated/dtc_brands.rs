@@ -6985,7 +6985,7 @@ static FAMILY_MASERATI: &[Record] = &[
     q("U148D", 3088, "", 2138, true, true, Severity::Medium, DtcSystem::Network, 65),
 ];
 
-pub static FAMILIES: &[Family] = &[
+pub(crate) static FAMILIES: &[Family] = &[
     Family { key: "VAG", label: Text::new("VAG (VW, Audi, Seat, Cupra, Škoda)", "VAG (VW, Audi, Seat, Cupra, Škoda)"), brands: "volkswagen|vw|vwnutzfahrzeuge|audi|seat|cupra|skoda", records: FAMILY_VAG, variants: &[], scopes: &[] },
     Family { key: "BMW", label: Text::new("BMW/Mini", "BMW/Mini"), brands: "bmw|mini|bmwmini|rollsroyce", records: &[], variants: &[], scopes: &[] },
     Family { key: "MERCEDES", label: Text::new("Mercedes-Benz/Smart", "Mercedes-Benz/Smart"), brands: "mercedesbenz|mercedes|smart|maybach", records: FAMILY_MERCEDES, variants: FAMILY_MERCEDES_VARIANTS, scopes: &[] },

@@ -4,8 +4,8 @@
 //! touches real hardware.
 #![allow(dead_code)]
 
-pub mod fake_ecu;
-pub mod fake_ecu2000;
+pub(crate) mod fake_ecu;
+pub(crate) mod fake_ecu2000;
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -14,16 +14,16 @@ use caruspex_demo::{DemoAdapter, DemoClock, DemoOptions, DemoTransport};
 use caruspex_i18n::{Language, set_language};
 use caruspex_link::{Elm327, LogFn, Transport};
 
-pub fn approx(actual: f64, expected: f64) -> bool {
+pub(crate) fn approx(actual: f64, expected: f64) -> bool {
     (actual - expected).abs() <= 1e-5 * (1.0 + expected.abs().max(actual.abs()))
 }
 
-pub fn near(actual: f64, expected: f64, margin: f64) -> bool {
+pub(crate) fn near(actual: f64, expected: f64, margin: f64) -> bool {
     (actual - expected).abs() <= margin
 }
 
 /// The command as the fakes compare it: no CR, LF or spaces, upper case.
-pub fn normalize(data: &[u8]) -> String {
+pub(crate) fn normalize(data: &[u8]) -> String {
     data.iter()
         .filter(|&&c| c != b'\r' && c != b'\n' && c != b' ')
         .map(|&c| (c as char).to_ascii_uppercase())
@@ -31,7 +31,7 @@ pub fn normalize(data: &[u8]) -> String {
 }
 
 /// Lines plus a blank line and the prompt, as an ELM327 answers.
-pub fn answer<S: AsRef<str>>(lines: &[S]) -> Vec<u8> {
+pub(crate) fn answer<S: AsRef<str>>(lines: &[S]) -> Vec<u8> {
     let mut out = String::new();
     for l in lines {
         out.push_str(l.as_ref());
@@ -47,11 +47,11 @@ pub fn answer<S: AsRef<str>>(lines: &[S]) -> Vec<u8> {
 // end, even when a check fails. Inside a test `set_language` may switch.
 // ---------------------------------------------------------------------------
 
-pub struct LanguageGuard {
+pub(crate) struct LanguageGuard {
     _lock: MutexGuard<'static, ()>,
 }
 
-pub fn language(language: Language) -> LanguageGuard {
+pub(crate) fn language(language: Language) -> LanguageGuard {
     static LOCK: Mutex<()> = Mutex::new(());
     let lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     set_language(language);
@@ -64,7 +64,7 @@ impl Drop for LanguageGuard {
     }
 }
 
-pub fn german() -> LanguageGuard {
+pub(crate) fn german() -> LanguageGuard {
     language(Language::German)
 }
 
@@ -77,19 +77,19 @@ pub fn german() -> LanguageGuard {
 // ---------------------------------------------------------------------------
 
 #[derive(Clone, Debug, Default)]
-pub struct Reply {
+pub(crate) struct Reply {
     pub plain: Vec<String>,
     pub headers: Vec<String>,
 }
 
-pub fn reply(plain: &[&str], headers: &[&str]) -> Reply {
+pub(crate) fn reply(plain: &[&str], headers: &[&str]) -> Reply {
     Reply {
         plain: plain.iter().map(|s| s.to_string()).collect(),
         headers: headers.iter().map(|s| s.to_string()).collect(),
     }
 }
 
-pub struct ScriptState {
+pub(crate) struct ScriptState {
     pub replies: BTreeMap<String, VecDeque<Reply>>,
     /// AT commands answered with "?".
     pub refused: BTreeSet<String>,
@@ -107,29 +107,29 @@ pub struct ScriptState {
 
 impl ScriptState {
     /// One answer for `cmd`, replacing what was scripted before.
-    pub fn set(&mut self, cmd: &str, r: Reply) {
+    pub(crate) fn set(&mut self, cmd: &str, r: Reply) {
         self.replies.insert(cmd.to_string(), VecDeque::from([r]));
     }
 
     /// Several answers for `cmd`, given out in turn.
-    pub fn set_all(&mut self, cmd: &str, list: Vec<Reply>) {
+    pub(crate) fn set_all(&mut self, cmd: &str, list: Vec<Reply>) {
         self.replies.insert(cmd.to_string(), list.into());
     }
 
-    pub fn count(&self, cmd: &str) -> usize {
+    pub(crate) fn count(&self, cmd: &str) -> usize {
         self.sent.iter().filter(|s| *s == cmd).count()
     }
 }
 
-pub type Script = Arc<Mutex<ScriptState>>;
+pub(crate) type Script = Arc<Mutex<ScriptState>>;
 
-pub struct ScriptCar {
+pub(crate) struct ScriptCar {
     state: Script,
     pending: Vec<u8>,
 }
 
 impl ScriptCar {
-    pub fn new() -> (ScriptCar, Script) {
+    pub(crate) fn new() -> (ScriptCar, Script) {
         let state = Arc::new(Mutex::new(ScriptState {
             replies: BTreeMap::new(),
             refused: BTreeSet::new(),
@@ -207,12 +207,15 @@ impl Transport for ScriptCar {
 }
 
 /// An Elm327 connected to a fresh ScriptCar with the given protocol order.
-pub fn script_rig(order: &str) -> (Elm327, Script) {
+pub(crate) fn script_rig(order: &str) -> (Elm327, Script) {
     script_rig_with(order, |_| {})
 }
 
 /// Like `script_rig`, with answers scripted before connecting.
-pub fn script_rig_with(order: &str, setup: impl FnOnce(&mut ScriptState)) -> (Elm327, Script) {
+pub(crate) fn script_rig_with(
+    order: &str,
+    setup: impl FnOnce(&mut ScriptState),
+) -> (Elm327, Script) {
     let (car, script) = ScriptCar::new();
     setup(&mut script.lock().unwrap());
     let mut elm = Elm327::new();
@@ -226,7 +229,7 @@ pub fn script_rig_with(order: &str, setup: impl FnOnce(&mut ScriptState)) -> (El
 // ---------------------------------------------------------------------------
 
 #[derive(Default)]
-pub struct FaultTransport {
+pub(crate) struct FaultTransport {
     pending: Vec<u8>,
 }
 
@@ -262,7 +265,7 @@ impl Transport for FaultTransport {
 // ---------------------------------------------------------------------------
 
 #[derive(Default)]
-pub struct UdsOnlyCar {
+pub(crate) struct UdsOnlyCar {
     /// Given out in turn, the last one stays.
     pub replies: BTreeMap<String, Vec<Reply>>,
     pub sent: Arc<Mutex<Vec<String>>>,
@@ -270,7 +273,7 @@ pub struct UdsOnlyCar {
     headers: bool,
 }
 
-pub fn count_sent(sent: &Arc<Mutex<Vec<String>>>, cmd: &str) -> usize {
+pub(crate) fn count_sent(sent: &Arc<Mutex<Vec<String>>>, cmd: &str) -> usize {
     sent.lock().unwrap().iter().filter(|s| *s == cmd).count()
 }
 
@@ -323,7 +326,7 @@ impl Transport for UdsOnlyCar {
     }
 }
 
-pub fn scripted_uds_car() -> UdsOnlyCar {
+pub(crate) fn scripted_uds_car() -> UdsOnlyCar {
     let mut car = UdsOnlyCar::default();
     let r = &mut car.replies;
     r.insert(
@@ -415,7 +418,7 @@ pub fn scripted_uds_car() -> UdsOnlyCar {
 // Elm327 logs (command and answer) ends up in `sent`.
 // ---------------------------------------------------------------------------
 
-pub struct DemoRig {
+pub(crate) struct DemoRig {
     pub clock: DemoClock,
     pub elm: Elm327,
     pub sent: Arc<Mutex<Vec<String>>>,
@@ -424,11 +427,11 @@ pub struct DemoRig {
 }
 
 impl DemoRig {
-    pub fn new(start: f64) -> Self {
+    pub(crate) fn new(start: f64) -> Self {
         Self::with(start, DemoAdapter::CloneV15, true, 0.0)
     }
 
-    pub fn with(start: f64, adapter: DemoAdapter, gearbox: bool, latency: f64) -> Self {
+    pub(crate) fn with(start: f64, adapter: DemoAdapter, gearbox: bool, latency: f64) -> Self {
         let clock = DemoClock::new(start);
         let options = DemoOptions {
             adapter,
@@ -453,28 +456,28 @@ impl DemoRig {
         }
     }
 
-    pub fn now(&self) -> f64 {
+    pub(crate) fn now(&self) -> f64 {
         self.clock.get()
     }
 
-    pub fn set_now(&self, seconds: f64) {
+    pub(crate) fn set_now(&self, seconds: f64) {
         self.clock.set(seconds);
     }
 
-    pub fn advance(&self, seconds: f64) {
+    pub(crate) fn advance(&self, seconds: f64) {
         self.clock.advance(seconds);
     }
 
-    pub fn clear_sent(&self) {
+    pub(crate) fn clear_sent(&self) {
         self.sent.lock().unwrap().clear();
     }
 
-    pub fn sent(&self) -> Vec<String> {
+    pub(crate) fn sent(&self) -> Vec<String> {
         self.sent.lock().unwrap().clone()
     }
 
     /// How many logged commands start with `prefix`.
-    pub fn count_sent(&self, prefix: &str) -> usize {
+    pub(crate) fn count_sent(&self, prefix: &str) -> usize {
         let needle = format!("  > {prefix}");
         self.sent
             .lock()

@@ -8,7 +8,7 @@ use caruspex_record::JsonWriter;
 use super::{fixed, json_adapter, json_faults, json_value, print_value};
 use crate::out::{ljust, say};
 
-pub fn probe(elm: &mut Elm327, as_json: bool) -> i32 {
+pub(crate) fn probe(elm: &mut Elm327, as_json: bool) -> i32 {
     let r = probe_adapter(elm);
 
     if as_json {
@@ -138,7 +138,7 @@ pub fn probe(elm: &mut Elm327, as_json: bool) -> i32 {
     0
 }
 
-pub fn info(elm: &mut Elm327, as_json: bool) -> i32 {
+pub(crate) fn info(elm: &mut Elm327, as_json: bool) -> i32 {
     let mut obd = Obd2::new(elm);
     let vin = super::car_vin(&mut obd);
     if as_json {
@@ -273,7 +273,7 @@ fn ecus_json(elm: &mut Elm327, headers: bool) -> i32 {
     0
 }
 
-pub fn ecus(elm: &mut Elm327, as_json: bool) -> i32 {
+pub(crate) fn ecus(elm: &mut Elm327, as_json: bool) -> i32 {
     // Everything per control unit: headers on, so every answer keeps
     // its sender.
     let headers = elm.set_headers(true);

@@ -9,15 +9,15 @@ use serde_json::{Value, json};
 /// bytes; the rest is room for what a program adds in `_meta`.
 const LINE_LIMIT: usize = 1 << 20;
 
-pub const PARSE_ERROR: i32 = -32700;
-pub const INVALID_REQUEST: i32 = -32600;
-pub const METHOD_NOT_FOUND: i32 = -32601;
-pub const INVALID_PARAMS: i32 = -32602;
-pub const MISSING_CAPABILITY: i32 = -32021;
-pub const UNSUPPORTED_VERSION: i32 = -32022;
+pub(crate) const PARSE_ERROR: i32 = -32700;
+pub(crate) const INVALID_REQUEST: i32 = -32600;
+pub(crate) const METHOD_NOT_FOUND: i32 = -32601;
+pub(crate) const INVALID_PARAMS: i32 = -32602;
+pub(crate) const MISSING_CAPABILITY: i32 = -32021;
+pub(crate) const UNSUPPORTED_VERSION: i32 = -32022;
 
 #[derive(Debug, PartialEq)]
-pub enum Line {
+pub(crate) enum Line {
     Message(Value),
     /// Not JSON, or too long.
     Broken(&'static str),
@@ -27,7 +27,7 @@ pub enum Line {
 
 /// The next line that is not empty. The buffer is reused and never grows
 /// beyond [`LINE_LIMIT`]; a longer line is read to its end and dropped.
-pub fn read_line(input: &mut dyn BufRead, buffer: &mut Vec<u8>) -> Line {
+pub(crate) fn read_line(input: &mut dyn BufRead, buffer: &mut Vec<u8>) -> Line {
     loop {
         buffer.clear();
         let mut part = Read::take(&mut *input, LINE_LIMIT as u64 + 1);
@@ -76,16 +76,16 @@ fn skip_line(input: &mut dyn BufRead) -> bool {
 }
 
 /// The one way to the standard output, shared by the two threads.
-pub struct Out(Mutex<Box<dyn Write + Send>>);
+pub(crate) struct Out(Mutex<Box<dyn Write + Send>>);
 
 impl Out {
-    pub fn new(output: Box<dyn Write + Send>) -> Self {
+    pub(crate) fn new(output: Box<dyn Write + Send>) -> Self {
         Self(Mutex::new(output))
     }
 
     /// Writes one message as one line. A closed pipe is no error here: the
     /// input ends with it, and that ends the server.
-    pub fn send(&self, message: &Value) {
+    pub(crate) fn send(&self, message: &Value) {
         let mut line = message.to_string();
         line.push('\n');
         let mut out = self.0.lock().unwrap_or_else(PoisonError::into_inner);
@@ -93,11 +93,11 @@ impl Out {
         let _ = out.flush();
     }
 
-    pub fn result(&self, id: &Value, result: &Value) {
+    pub(crate) fn result(&self, id: &Value, result: &Value) {
         self.send(&json!({"jsonrpc": "2.0", "id": id, "result": result}));
     }
 
-    pub fn error(&self, id: &Value, error: &RpcError) {
+    pub(crate) fn error(&self, id: &Value, error: &RpcError) {
         let mut body = json!({"code": error.code, "message": error.message});
         if !error.data.is_null() {
             body["data"] = error.data.clone();
@@ -107,14 +107,14 @@ impl Out {
 }
 
 #[derive(Debug)]
-pub struct RpcError {
+pub(crate) struct RpcError {
     pub code: i32,
     pub message: String,
     pub data: Value,
 }
 
 impl RpcError {
-    pub fn new(code: i32, message: impl Into<String>) -> Self {
+    pub(crate) fn new(code: i32, message: impl Into<String>) -> Self {
         Self {
             code,
             message: message.into(),

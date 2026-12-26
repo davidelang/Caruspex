@@ -10,7 +10,7 @@ use std::fmt::Write as _;
 /// Semantic names with no step numbers so reordering steps never leaves stale
 /// numbers behind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum IdStep {
+pub(crate) enum IdStep {
     Start,
     CheckDedicatedAdapter,
     CheckDedicatedAgreement,
@@ -45,7 +45,7 @@ pub enum IdStep {
 
 #[cfg_attr(not(test), allow(dead_code))]
 impl IdStep {
-    pub const fn as_str(self) -> &'static str {
+    pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::Start => "Start",
             Self::CheckDedicatedAdapter => "CheckDedicatedAdapter",
@@ -82,7 +82,7 @@ impl IdStep {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum StepCategory {
+pub(crate) enum StepCategory {
     Start,
     Gate,
     Concrete,
@@ -93,7 +93,7 @@ pub enum StepCategory {
 
 #[cfg_attr(not(test), allow(dead_code))]
 impl StepCategory {
-    pub const fn as_str(self) -> &'static str {
+    pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::Start => "start",
             Self::Gate => "gate",
@@ -106,7 +106,7 @@ impl StepCategory {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum IdOutcome {
+pub(crate) enum IdOutcome {
     Next,
     Yes,
     No,
@@ -121,7 +121,7 @@ pub enum IdOutcome {
 
 #[cfg_attr(not(test), allow(dead_code))]
 impl IdOutcome {
-    pub const fn as_str(self) -> &'static str {
+    pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::Next => "Next",
             Self::Yes => "Yes",
@@ -138,7 +138,7 @@ impl IdOutcome {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NodeStyle {
+pub(crate) enum NodeStyle {
     Oval,
     Diamond,
     Box,
@@ -164,7 +164,7 @@ impl NodeStyle {
 }
 
 #[cfg_attr(not(test), allow(dead_code))]
-pub struct FlowNode {
+pub(crate) struct FlowNode {
     pub step: IdStep,
     pub node: &'static str,
     pub category: StepCategory,
@@ -175,7 +175,7 @@ pub struct FlowNode {
 }
 
 #[cfg_attr(not(test), allow(dead_code))]
-pub struct Transition {
+pub(crate) struct Transition {
     pub from: IdStep,
     pub outcome: IdOutcome,
     pub to: IdStep,
@@ -183,17 +183,17 @@ pub struct Transition {
     pub skips: &'static [IdStep],
 }
 
-pub struct Flow {
+pub(crate) struct Flow {
     pub nodes: &'static [FlowNode],
     pub edges: &'static [Transition],
 }
 
 impl Flow {
-    pub fn node(&self, step: IdStep) -> Option<&FlowNode> {
+    pub(crate) fn node(&self, step: IdStep) -> Option<&FlowNode> {
         self.nodes.iter().find(|n| n.step == step)
     }
 
-    pub fn next(&self, from: IdStep, outcome: IdOutcome) -> Option<&Transition> {
+    pub(crate) fn next(&self, from: IdStep, outcome: IdOutcome) -> Option<&Transition> {
         self.edges
             .iter()
             .find(|e| e.from == from && e.outcome == outcome)
@@ -754,20 +754,20 @@ const EDGES: &[Transition] = &[
 ];
 
 /// Single source of truth for connect-time vehicle identification.
-pub static FLOW: Flow = Flow {
+pub(crate) static FLOW: Flow = Flow {
     nodes: NODES,
     edges: EDGES,
 };
 
 /// Executes individual steps of a `Flow`. The ordering and branching live
 /// strictly in `Flow.edges`, not in the handler.
-pub trait FlowHandler {
+pub(crate) trait FlowHandler {
     fn run_step(&mut self, step: IdStep) -> IdOutcome;
     fn finish(&mut self, _terminal: IdStep) {}
 }
 
 /// Walks `flow` from `IdStep::Start` until a terminal step is reached.
-pub fn run_identification_flow<H: FlowHandler>(flow: &Flow, handler: &mut H) -> IdStep {
+pub(crate) fn run_identification_flow<H: FlowHandler>(flow: &Flow, handler: &mut H) -> IdStep {
     let mut current = IdStep::Start;
     // Guard against misconfigured flows with missing nodes, missing edges, or cycles.
     for _ in 0..=flow.nodes.len() {
@@ -798,7 +798,7 @@ pub fn run_identification_flow<H: FlowHandler>(flow: &Flow, handler: &mut H) -> 
 
 /// Serialises `flow` into Graphviz DOT format.
 #[cfg_attr(not(test), allow(dead_code))]
-pub fn render_dot(flow: &Flow) -> String {
+pub(crate) fn render_dot(flow: &Flow) -> String {
     let mut out = String::new();
     out.push_str("// garage-manual-car-id: connect-time vehicle identification decision flow.\n");
     out.push_str("//\n");
@@ -874,7 +874,7 @@ pub struct GarageSnapshotCar {
 /// Result of running `FLOW` end-to-end.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct IdentificationResult {
+pub(crate) struct IdentificationResult {
     /// "selected" | "chooseNewOrLink" | "chooseAmong" | "confirmMovedAdapter"
     pub outcome: String,
     /// Selected car id (when outcome == "selected"), or matched car id for confirmMovedAdapter.
@@ -890,7 +890,7 @@ pub struct IdentificationResult {
 
 /// Hardware / protocol probe interface used by `IdentifyRunner`.
 /// Implemented for live `Obd2`/`Elm327` connections and for scripted unit tests.
-pub trait IdProbe {
+pub(crate) trait IdProbe {
     fn is_can(&self) -> bool;
     fn protocol_id(&self) -> String;
     fn supported_pids(&mut self) -> BTreeSet<i32>;
@@ -918,7 +918,7 @@ pub trait IdProbe {
 /// Compares two fingerprints using only fields both sides have.
 /// Strength of a fingerprint comparison between a saved car and the current read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FingerprintMatch {
+pub(crate) enum FingerprintMatch {
     /// At least one shared field differed, or zero fields were shared.
     NoMatch,
     /// Shared fields agree, but only on weak fields while at least one side has
@@ -948,7 +948,7 @@ fn has_extended_composite(fp: &CarFingerprint) -> bool {
 }
 
 /// Compares two fingerprints, distinguishing strong matches from weak-only candidates.
-pub fn fingerprint_match(saved: &CarFingerprint, seen: &CarFingerprint) -> FingerprintMatch {
+pub(crate) fn fingerprint_match(saved: &CarFingerprint, seen: &CarFingerprint) -> FingerprintMatch {
     let mut compared = 0usize;
     let mut strong_compared = 0usize;
     let mut extended_compared = 0usize;
@@ -1029,14 +1029,14 @@ pub fn fingerprint_match(saved: &CarFingerprint, seen: &CarFingerprint) -> Finge
 
 /// Returns true only for a strong fingerprint match eligible for automatic selection.
 #[cfg(test)]
-pub fn fingerprint_matches(saved: &CarFingerprint, seen: &CarFingerprint) -> bool {
+pub(crate) fn fingerprint_matches(saved: &CarFingerprint, seen: &CarFingerprint) -> bool {
     fingerprint_match(saved, seen) == FingerprintMatch::Strong
 }
 
 /// Cheap sanity check for a Dedicated adapter: only fields stored for the
 /// pinned car are compared, and any contradiction rejects the dedicated match
 /// so the adapter never overrides the vehicle's own signals.
-pub fn cheap_checks_agree(
+pub(crate) fn cheap_checks_agree(
     pinned: &GarageSnapshotCar,
     vin_if_any: &str,
     protocol: &str,
@@ -1068,7 +1068,7 @@ pub fn cheap_checks_agree(
 }
 
 /// Walks `FLOW` using an `IdProbe` and the saved Garage snapshot.
-pub struct IdentifyRunner<'a, P: IdProbe> {
+pub(crate) struct IdentifyRunner<'a, P: IdProbe> {
     probe: &'a mut P,
     garage: &'a [GarageSnapshotCar],
     adapter: Option<AdapterKey>,
@@ -1084,7 +1084,7 @@ pub struct IdentifyRunner<'a, P: IdProbe> {
 }
 
 impl<'a, P: IdProbe> IdentifyRunner<'a, P> {
-    pub fn new(
+    pub(crate) fn new(
         probe: &'a mut P,
         garage: &'a [GarageSnapshotCar],
         adapter: Option<AdapterKey>,
@@ -1105,7 +1105,7 @@ impl<'a, P: IdProbe> IdentifyRunner<'a, P> {
         }
     }
 
-    pub fn run(mut self) -> IdentificationResult {
+    pub(crate) fn run(mut self) -> IdentificationResult {
         run_identification_flow(&FLOW, &mut self);
         self.result
     }
@@ -1452,7 +1452,7 @@ impl<P: IdProbe> FlowHandler for IdentifyRunner<'_, P> {
 }
 
 /// Parses a Mode 09 0900 response into the set of supported InfoType ids.
-pub fn parse_mode09_bitmap(result: &caruspex_link::ElmResult) -> BTreeSet<u8> {
+pub(crate) fn parse_mode09_bitmap(result: &caruspex_link::ElmResult) -> BTreeSet<u8> {
     let mut types = BTreeSet::new();
     if !result.ok() {
         return types;
@@ -1482,7 +1482,7 @@ pub fn parse_mode09_bitmap(result: &caruspex_link::ElmResult) -> BTreeSet<u8> {
 }
 
 /// Live `IdProbe` backed by a connected `Elm327`.
-pub struct LiveProbe<'a> {
+pub(crate) struct LiveProbe<'a> {
     elm: &'a mut caruspex_link::Elm327,
     network_vin: &'a str,
     bitmaps_loaded: bool,
@@ -1494,7 +1494,7 @@ pub struct LiveProbe<'a> {
 }
 
 impl<'a> LiveProbe<'a> {
-    pub fn new(elm: &'a mut caruspex_link::Elm327, network_vin: &'a str) -> Self {
+    pub(crate) fn new(elm: &'a mut caruspex_link::Elm327, network_vin: &'a str) -> Self {
         Self {
             elm,
             network_vin,
@@ -1507,7 +1507,7 @@ impl<'a> LiveProbe<'a> {
         }
     }
 
-    pub fn into_supported_pids(self) -> BTreeSet<i32> {
+    pub(crate) fn into_supported_pids(self) -> BTreeSet<i32> {
         self.supported_pids
     }
 

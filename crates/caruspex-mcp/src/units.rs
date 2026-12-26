@@ -21,7 +21,7 @@ const UNITS: usize = 20;
 const CODES_PER_UNIT: usize = 5;
 
 /// What one scan found.
-pub struct Scan {
+pub(crate) struct Scan {
     units: Vec<UdsEcu>,
     asked: usize,
     not_asked: Vec<String>,
@@ -66,7 +66,7 @@ fn dtc_row(d: &UdsDtc) -> Value {
 
 impl Scan {
     /// One page of the units that answered.
-    pub fn page(&self, offset: usize) -> Value {
+    pub(crate) fn page(&self, offset: usize) -> Value {
         let rows: Vec<Value> = self
             .units
             .iter()
@@ -96,7 +96,7 @@ impl Scan {
     }
 
     /// Everything about one unit.
-    pub fn unit(&self, id: &str, offset: usize) -> Result<Value, String> {
+    pub(crate) fn unit(&self, id: &str, offset: usize) -> Result<Value, String> {
         let e = self
             .units
             .iter()
@@ -176,7 +176,7 @@ fn plan(car: &Car) -> Plan {
 }
 
 impl Session {
-    pub fn scan(&mut self, call: &mut Call) -> Outcome {
+    pub(crate) fn scan(&mut self, call: &mut Call) -> Outcome {
         let done = match self.alarm_question(call) {
             Ok(Some(question)) => return question,
             Ok(None) => self.read("scan_control_units", call),
@@ -264,7 +264,7 @@ impl Session {
 }
 
 /// Reads every unit. Whoever calls it has asked about the alarm.
-pub fn scan(on: &mut Reading, call: &mut Call) -> Result<Value, String> {
+pub(crate) fn scan(on: &mut Reading, call: &mut Call) -> Result<Value, String> {
     if let Some(offset) = call.number("offset").filter(|&o| o > 0) {
         let scan = on
             .scan

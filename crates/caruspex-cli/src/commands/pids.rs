@@ -33,7 +33,7 @@ fn csv(supported: &BTreeSet<i32>) -> String {
     out
 }
 
-pub fn pids(elm: &mut Elm327, as_json: bool) -> i32 {
+pub(crate) fn pids(elm: &mut Elm327, as_json: bool) -> i32 {
     let supported = Obd2::new(elm).supported_pids();
     if supported.is_empty() {
         let text = "The car did not say which values it offers.";

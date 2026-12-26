@@ -11,7 +11,7 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
-pub struct Counting;
+pub(crate) struct Counting;
 
 thread_local! {
     static ALLOCS: Cell<u64> = const { Cell::new(0) };
@@ -57,13 +57,13 @@ unsafe impl GlobalAlloc for Counting {
 
 /// Allocation count, bytes allocated and live bytes of this thread so far.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct Snapshot {
+pub(crate) struct Snapshot {
     pub allocs: u64,
     pub bytes: u64,
     pub live: i64,
 }
 
-pub fn snapshot() -> Snapshot {
+pub(crate) fn snapshot() -> Snapshot {
     Snapshot {
         allocs: ALLOCS.with(Cell::get),
         bytes: BYTES.with(Cell::get),
@@ -72,7 +72,7 @@ pub fn snapshot() -> Snapshot {
 }
 
 impl Snapshot {
-    pub fn since(self, earlier: Snapshot) -> Snapshot {
+    pub(crate) fn since(self, earlier: Snapshot) -> Snapshot {
         Snapshot {
             allocs: self.allocs - earlier.allocs,
             bytes: self.bytes - earlier.bytes,
@@ -82,7 +82,7 @@ impl Snapshot {
 }
 
 /// Runs `f` without counting its allocations (they still count as live).
-pub fn paused<R>(f: impl FnOnce() -> R) -> R {
+pub(crate) fn paused<R>(f: impl FnOnce() -> R) -> R {
     PAUSED.with(|p| p.set(p.get() + 1));
     let r = f();
     PAUSED.with(|p| p.set(p.get() - 1));
@@ -90,7 +90,7 @@ pub fn paused<R>(f: impl FnOnce() -> R) -> R {
 }
 
 /// A transport whose own work is not counted: the simulated adapter and car.
-pub struct Uncounted<T>(pub T);
+pub(crate) struct Uncounted<T>(pub T);
 
 impl<T: caruspex_link::Transport> caruspex_link::Transport for Uncounted<T> {
     fn write(&mut self, data: &[u8]) -> bool {

@@ -28,7 +28,7 @@ use crate::texts::args;
 static ADAPTER: OnceLock<PluginHandle<Wry>> = OnceLock::new();
 
 /// The plugin that loads AdapterPlugin.kt; added to the builder in run().
-pub fn plugin() -> TauriPlugin<Wry> {
+pub(crate) fn plugin() -> TauriPlugin<Wry> {
     Builder::new("caruspex-adapter")
         .setup(|_app, api| {
             let handle =
@@ -48,17 +48,17 @@ fn call<T: DeserializeOwned>(command: &str, payload: Value) -> Result<T, String>
 
 // --- Permissions -------------------------------------------------------------------------
 
-pub fn bluetooth_access() -> Result<BluetoothAccess, String> {
+pub(crate) fn bluetooth_access() -> Result<BluetoothAccess, String> {
     call("bluetoothStatus", json!({}))
 }
 
 /// Shows the system question (after the interface has explained it).
-pub fn request_bluetooth_access() -> Result<BluetoothAccess, String> {
+pub(crate) fn request_bluetooth_access() -> Result<BluetoothAccess, String> {
     call("requestBluetooth", json!({}))
 }
 
 /// The page of this app in the Android settings, with its permissions.
-pub fn open_app_settings() -> Result<(), String> {
+pub(crate) fn open_app_settings() -> Result<(), String> {
     call::<Value>("openAppSettings", json!({})).map(|_| ())
 }
 
@@ -79,7 +79,7 @@ struct SystemVersion {
 }
 
 /// "14 (API 34)", for a problem report.
-pub fn system_version() -> Result<String, String> {
+pub(crate) fn system_version() -> Result<String, String> {
     let version: SystemVersion = call("systemVersion", json!({}))?;
     Ok(format!("{} (API {})", version.release, version.sdk))
 }
@@ -87,24 +87,24 @@ pub fn system_version() -> Result<String, String> {
 // --- The screen ----------------------------------------------------------------------------
 
 /// While values are read the phone does not switch its screen off.
-pub fn keep_screen_on(on: bool) {
+pub(crate) fn keep_screen_on(on: bool) {
     let _ = call::<Value>("keepScreenOn", json!({ "on": on }));
 }
 
 /// The strips behind the status bar and the navigation bar, `color` as #rrggbb.
-pub fn set_system_bars(light: bool, color: &str) {
+pub(crate) fn set_system_bars(light: bool, color: &str) {
     let _ = call::<Value>("systemBars", json!({ "light": light, "color": color }));
 }
 
 // --- Speech --------------------------------------------------------------------------------
 
 /// Reads a text aloud; false without a voice for the language.
-pub fn speak(language: &str, text: &str) -> bool {
+pub(crate) fn speak(language: &str, text: &str) -> bool {
     call::<Value>("speak", json!({ "language": language, "text": text }))
         .is_ok_and(|v| v["ok"].as_bool() == Some(true))
 }
 
-pub fn stop_speaking() {
+pub(crate) fn stop_speaking() {
     let _ = call::<Value>("stopSpeaking", json!({}));
 }
 
@@ -112,7 +112,7 @@ pub fn stop_speaking() {
 
 /// A WLAN adapter has no internet, so Android would send the sockets out
 /// over mobile data; while connected they go through the WLAN.
-pub fn bind_wifi(on: bool) {
+pub(crate) fn bind_wifi(on: bool) {
     let _ = call::<Value>("bindWifi", json!({ "on": on }));
 }
 
@@ -224,7 +224,7 @@ struct UsbList {
 
 /// The USB serial adapters on the OTG cable, in the shape of the desktop
 /// port list.
-pub fn enumerate_ports() -> Vec<PortInfo> {
+pub(crate) fn enumerate_ports() -> Vec<PortInfo> {
     let Ok(list) = call::<UsbList>("usbDevices", json!({})) else {
         return Vec::new();
     };
@@ -253,18 +253,18 @@ pub fn enumerate_ports() -> Vec<PortInfo> {
 /// An ELM327 on a USB serial adapter, under the name the worker uses on the
 /// desktop for its serial ports.
 #[derive(Default)]
-pub struct SerialTransport {
+pub(crate) struct SerialTransport {
     link: Option<Link>,
     device: String,
     baud: u32,
 }
 
 impl SerialTransport {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::default()
     }
 
-    pub fn open(&mut self, device: &str, baud: u32) -> Result<(), String> {
+    pub(crate) fn open(&mut self, device: &str, baud: u32) -> Result<(), String> {
         self.link = None;
         let opened =
             call::<Opened>("openUsb", json!({ "device": device, "baud": baud })).map_err(|e| {
@@ -343,7 +343,7 @@ impl Transport for BluetoothTransport {
 /// The worker's Bluetooth functions (worker.rs, mod ble) on Android: the
 /// classic adapters, paired or in range, and the Bluetooth LE adapters in
 /// range.
-pub mod ble {
+pub(crate) mod ble {
     use caruspex_i18n::l;
     use caruspex_link::Transport;
     use caruspex_link::ble_gatt::{
@@ -548,7 +548,7 @@ pub mod ble {
     }
 
     /// The search of the user: also the adapters that are not paired yet.
-    pub fn scan(milliseconds: i32) -> (Vec<BleDeviceRow>, String) {
+    pub(crate) fn scan(milliseconds: i32) -> (Vec<BleDeviceRow>, String) {
         if let Err(error) = usable() {
             return (Vec::new(), error);
         }
@@ -572,7 +572,7 @@ pub mod ble {
     /// that has to be paired first is only looked for when there is no
     /// other: it takes longer, Android asks for its PIN, and it may be the
     /// adapter in the car next door.
-    pub fn candidates() -> Result<Vec<BleDevice>, String> {
+    pub(crate) fn candidates() -> Result<Vec<BleDevice>, String> {
         usable()?;
         let (found, error) = devices(6000);
         let mut adapters: Vec<BleDevice> = found.into_iter().filter(|d| d.score >= 3).collect();
@@ -585,7 +585,7 @@ pub mod ble {
         Ok(adapters)
     }
 
-    pub fn device(id: &str, name: &str, kinds: i32) -> BleDevice {
+    pub(crate) fn device(id: &str, name: &str, kinds: i32) -> BleDevice {
         let mut d = BleDevice {
             id: id.to_string(),
             name: name.to_string(),
@@ -657,7 +657,7 @@ pub mod ble {
     /// Connects, reads the services and, only for a recognised OBD adapter,
     /// switches the notifications on. Any other device is disconnected
     /// again without a single write.
-    pub fn open(d: &BleDevice) -> Result<(Box<dyn Transport>, String), String> {
+    pub(crate) fn open(d: &BleDevice) -> Result<(Box<dyn Transport>, String), String> {
         let shown = if d.name.is_empty() { &d.id } else { &d.name };
         let opened: GattOpened = call("bleConnect", json!({ "address": d.id, "timeout": 15000 }))
             .map_err(|e| {
@@ -718,7 +718,7 @@ pub mod ble {
 
     /// What the last classic connection that failed told about itself.
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-    pub struct ClassicFailure {
+    pub(crate) struct ClassicFailure {
         /// Every way to open the serial port failed.
         pub failed: bool,
         /// Torque or Torque free is installed on the phone.
@@ -732,7 +732,7 @@ pub mod ble {
         });
 
     /// Takes what the last failed `open_classic` noted, and forgets it.
-    pub fn take_classic_failure() -> ClassicFailure {
+    pub(crate) fn take_classic_failure() -> ClassicFailure {
         let mut noted = CLASSIC_FAILURE
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -764,7 +764,7 @@ pub mod ble {
         note.message
     }
 
-    pub fn open_classic(d: &BleDevice) -> Result<Box<dyn Transport>, String> {
+    pub(crate) fn open_classic(d: &BleDevice) -> Result<Box<dyn Transport>, String> {
         let shown = if d.name.is_empty() { &d.id } else { &d.name };
         let _ = take_classic_failure();
         let opened: Opened = call("openBluetooth", json!({ "address": d.id })).map_err(|e| {
@@ -799,7 +799,7 @@ pub mod ble {
         }))
     }
 
-    pub fn kinds(d: &BleDevice) -> i32 {
+    pub(crate) fn kinds(d: &BleDevice) -> i32 {
         bluetooth_kinds(d)
     }
 }
@@ -813,7 +813,7 @@ struct ReadFile {
 }
 
 /// Writes a file the save dialog handed out as a content:// address.
-pub fn write_uri(uri: &str, data: &[u8]) -> Result<(), String> {
+pub(crate) fn write_uri(uri: &str, data: &[u8]) -> Result<(), String> {
     call::<Value>(
         "writeUri",
         json!({ "uri": uri, "data": BASE64.encode(data) }),
@@ -822,7 +822,7 @@ pub fn write_uri(uri: &str, data: &[u8]) -> Result<(), String> {
 }
 
 /// Reads a file the open dialog handed out: its name and its bytes.
-pub fn read_uri(uri: &str) -> Result<(String, Vec<u8>), String> {
+pub(crate) fn read_uri(uri: &str) -> Result<(String, Vec<u8>), String> {
     let file: ReadFile = call("readUri", json!({ "uri": uri }))?;
     let bytes = BASE64.decode(file.data).map_err(|e| e.to_string())?;
     Ok((file.name, bytes))

@@ -17,9 +17,9 @@ use crate::garage::damaged_copy;
 use crate::rows::CustomRow;
 use crate::settings;
 
-pub const FILE_NAME: &str = "custom_pids.csv";
+pub(crate) const FILE_NAME: &str = "custom_pids.csv";
 
-pub fn path(config_dir: &Path) -> PathBuf {
+pub(crate) fn path(config_dir: &Path) -> PathBuf {
     config_dir.join(FILE_NAME)
 }
 
@@ -34,7 +34,7 @@ fn has_non_comment_lines(text: &str) -> bool {
 /// an empty list and never fail startup. If the file is damaged (invalid
 /// UTF-8, unparseable rows, or non-empty garbage), a copy is kept next to it
 /// as `custom_pids.csv.damaged` so a later save does not lose it.
-pub fn load(path: &Path) -> Vec<CustomPid> {
+pub(crate) fn load(path: &Path) -> Vec<CustomPid> {
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
         Err(_) => return Vec::new(),
@@ -57,7 +57,7 @@ pub fn load(path: &Path) -> Vec<CustomPid> {
 }
 
 /// Saves the user custom PIDs atomically. An empty list removes the file.
-pub fn save(path: &Path, pids: &[CustomPid]) -> Result<(), String> {
+pub(crate) fn save(path: &Path, pids: &[CustomPid]) -> Result<(), String> {
     if pids.is_empty() {
         return match std::fs::remove_file(path) {
             Ok(()) => Ok(()),
@@ -74,7 +74,7 @@ pub fn save(path: &Path, pids: &[CustomPid]) -> Result<(), String> {
 
 /// Next free key for newly imported custom PIDs without colliding with
 /// existing in-memory keys after removals.
-pub fn next_key(pids: &[CustomPid]) -> i32 {
+pub(crate) fn next_key(pids: &[CustomPid]) -> i32 {
     pids.iter()
         .map(|p| p.key.saturating_add(1))
         .max()
@@ -93,7 +93,7 @@ fn identity(p: &CustomPid) -> (String, String, String) {
 /// (name, request, header) so importing the same file twice updates existing
 /// entries in place (keeping their keys) instead of doubling the list.
 /// Returns the merged entries with their assigned keys.
-pub fn merge(existing: &mut Vec<CustomPid>, incoming: Vec<CustomPid>) -> Vec<CustomPid> {
+pub(crate) fn merge(existing: &mut Vec<CustomPid>, incoming: Vec<CustomPid>) -> Vec<CustomPid> {
     let mut merged = Vec::with_capacity(incoming.len());
     for mut pid in incoming {
         pid.pack.clear();
@@ -119,7 +119,7 @@ pub fn merge(existing: &mut Vec<CustomPid>, incoming: Vec<CustomPid>) -> Vec<Cus
 }
 
 /// Removes one custom PID by key. Returns true if an entry was removed.
-pub fn remove(pids: &mut Vec<CustomPid>, key: i32) -> bool {
+pub(crate) fn remove(pids: &mut Vec<CustomPid>, key: i32) -> bool {
     let before = pids.len();
     pids.retain(|p| p.key != key);
     pids.len() != before
@@ -127,7 +127,7 @@ pub fn remove(pids: &mut Vec<CustomPid>, key: i32) -> bool {
 
 /// Converts custom PIDs to UI rows, marking any unit that may trigger the
 /// vehicle's alarm.
-pub fn to_rows(pids: &[CustomPid], car_family: Option<&str>) -> Vec<CustomRow> {
+pub(crate) fn to_rows(pids: &[CustomPid], car_family: Option<&str>) -> Vec<CustomRow> {
     let alarm = alarm_units(car_family.unwrap_or_default());
     pids.iter()
         .map(|p| CustomRow {

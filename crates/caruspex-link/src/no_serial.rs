@@ -8,11 +8,11 @@ use std::time::Duration;
 
 use caruspex_i18n::l;
 
-pub enum ErrorKind {
+pub(crate) enum ErrorKind {
     Io(std::io::ErrorKind),
 }
 
-pub struct Error {
+pub(crate) struct Error {
     pub kind: ErrorKind,
     pub description: String,
 }
@@ -20,25 +20,25 @@ pub struct Error {
 type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Clone, Copy)]
-pub enum ClearBuffer {
+pub(crate) enum ClearBuffer {
     Input,
     All,
 }
-pub enum DataBits {
+pub(crate) enum DataBits {
     Eight,
 }
-pub enum FlowControl {
+pub(crate) enum FlowControl {
     None,
 }
-pub enum Parity {
+pub(crate) enum Parity {
     None,
     Even,
 }
-pub enum StopBits {
+pub(crate) enum StopBits {
     One,
 }
 
-pub trait SerialPort: Read + Write + Send {
+pub(crate) trait SerialPort: Read + Write + Send {
     fn set_timeout(&mut self, timeout: Duration) -> Result<()>;
     fn set_baud_rate(&mut self, baud: u32) -> Result<()>;
     fn set_parity(&mut self, parity: Parity) -> Result<()>;
@@ -50,32 +50,32 @@ pub trait SerialPort: Read + Write + Send {
     fn clear_break(&self) -> Result<()>;
 }
 
-pub struct Builder;
+pub(crate) struct Builder;
 
-pub fn new(_device: &str, _baud: u32) -> Builder {
+pub(crate) fn new(_device: &str, _baud: u32) -> Builder {
     Builder
 }
 
 impl Builder {
-    pub fn data_bits(self, _: DataBits) -> Self {
+    pub(crate) fn data_bits(self, _: DataBits) -> Self {
         self
     }
-    pub fn parity(self, _: Parity) -> Self {
+    pub(crate) fn parity(self, _: Parity) -> Self {
         self
     }
-    pub fn stop_bits(self, _: StopBits) -> Self {
+    pub(crate) fn stop_bits(self, _: StopBits) -> Self {
         self
     }
-    pub fn flow_control(self, _: FlowControl) -> Self {
+    pub(crate) fn flow_control(self, _: FlowControl) -> Self {
         self
     }
-    pub fn dtr_on_open(self, _: bool) -> Self {
+    pub(crate) fn dtr_on_open(self, _: bool) -> Self {
         self
     }
-    pub fn timeout(self, _: Duration) -> Self {
+    pub(crate) fn timeout(self, _: Duration) -> Self {
         self
     }
-    pub fn open(self) -> Result<Box<dyn SerialPort>> {
+    pub(crate) fn open(self) -> Result<Box<dyn SerialPort>> {
         Err(Error {
             kind: ErrorKind::Io(std::io::ErrorKind::Unsupported),
             description: l(

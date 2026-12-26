@@ -825,7 +825,7 @@ def write_rust(rows: list[dict]) -> None:
         "",
         "/// Sorted by brand, model and generation (byte order) for a binary search.",
         "#[rustfmt::skip]",
-        "pub static MEASURED: &[M] = &[",
+        "pub(crate) static MEASURED: &[M] = &[",
     ]
     for r in sorted(rows, key=lambda r: (r["brand"].encode(), r["model"].encode(), r["generation"].encode())):
         values = ", ".join(f"{f}: {r[f]}" for f in FIELDS)

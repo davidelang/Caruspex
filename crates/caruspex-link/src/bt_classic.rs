@@ -326,7 +326,7 @@ mod sdp {
     ];
     const MAX_DEPTH: usize = 16;
 
-    pub fn request(transaction: u16, continuation: &[u8]) -> Vec<u8> {
+    pub(crate) fn request(transaction: u16, continuation: &[u8]) -> Vec<u8> {
         let mut params = vec![
             0x35, 0x03, 0x19, 0x11, 0x01, // search pattern: the serial port class
             0x04, 0x00, // up to 1024 bytes of attributes per answer
@@ -343,7 +343,7 @@ mod sdp {
 
     /// The attribute bytes of one answer and the continuation state (empty
     /// once the answer is complete). `None` for an error answer or garbage.
-    pub fn response(pdu: &[u8], transaction: u16) -> Option<(Vec<u8>, Vec<u8>)> {
+    pub(crate) fn response(pdu: &[u8], transaction: u16) -> Option<(Vec<u8>, Vec<u8>)> {
         if pdu.len() < 5 || pdu[0] != 0x07 || pdu[1..3] != transaction.to_be_bytes() {
             return None;
         }
@@ -569,7 +569,7 @@ mod os {
         value
     }
 
-    pub fn connect(address: u64) -> Result<Socket, String> {
+    pub(crate) fn connect(address: u64) -> Result<Socket, String> {
         startup();
         // SAFETY: plain socket creation; the handle goes into Socket.
         let raw = unsafe {
@@ -900,7 +900,7 @@ mod os {
         None
     }
 
-    pub fn connect(address: u64) -> Result<Socket, String> {
+    pub(crate) fn connect(address: u64) -> Result<Socket, String> {
         let start = Instant::now();
         let channel = sdp_channel(address).unwrap_or(DEFAULT_CHANNEL);
         let fd = open_socket(libc::SOCK_STREAM, BTPROTO_RFCOMM).map_err(|e| e.to_string())?;
@@ -1063,7 +1063,7 @@ mod os {
         }
     }
 
-    pub fn connect(port: &str) -> Result<Socket, String> {
+    pub(crate) fn connect(port: &str) -> Result<Socket, String> {
         let mut serial = SerialTransport::new();
         serial.open(port, BAUD)?;
         Ok(Socket(serial))
@@ -1129,7 +1129,7 @@ mod os {
         }
     }
 
-    pub fn connect(_address: u64) -> Result<Socket, String> {
+    pub(crate) fn connect(_address: u64) -> Result<Socket, String> {
         Err(not_supported())
     }
 

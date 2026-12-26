@@ -22,7 +22,7 @@ use crate::units::Scan;
 
 /// How a tool ended.
 #[derive(Debug)]
-pub enum Outcome {
+pub(crate) enum Outcome {
     Done(Value),
     /// The tool could not do it; the text says why and what to do.
     Failed(String),
@@ -39,7 +39,7 @@ pub enum Outcome {
 
 /// The answer of the person to an [`Outcome::Ask`].
 #[derive(Clone, Debug)]
-pub struct Reply {
+pub(crate) struct Reply {
     pub state: String,
     /// "accept", "decline" or "cancel"
     pub action: String,
@@ -47,7 +47,7 @@ pub struct Reply {
 }
 
 /// One call with what the program around it can do.
-pub struct Call<'a> {
+pub(crate) struct Call<'a> {
     pub arguments: &'a Map<String, Value>,
     /// The program shows questions to the person.
     pub can_ask: bool,
@@ -57,23 +57,23 @@ pub struct Call<'a> {
 }
 
 impl Call<'_> {
-    pub fn text(&self, key: &str) -> &str {
+    pub(crate) fn text(&self, key: &str) -> &str {
         self.arguments
             .get(key)
             .and_then(Value::as_str)
             .unwrap_or("")
     }
-    pub fn yes(&self, key: &str) -> bool {
+    pub(crate) fn yes(&self, key: &str) -> bool {
         self.arguments.get(key) == Some(&Value::Bool(true))
     }
-    pub fn number(&self, key: &str) -> Option<usize> {
+    pub(crate) fn number(&self, key: &str) -> Option<usize> {
         let n = self.arguments.get(key)?.as_u64()?;
         usize::try_from(n).ok()
     }
 }
 
 /// An open connection.
-pub struct Link {
+pub(crate) struct Link {
     pub id: String,
     pub elm: Elm327,
     pub car: Car,
@@ -83,7 +83,7 @@ pub struct Link {
     pub scan: Option<Scan>,
 }
 
-pub struct Session {
+pub(crate) struct Session {
     pub config: Config,
     hardware: Box<dyn Hardware>,
     /// Ends a running command of the driver.
@@ -112,14 +112,18 @@ pub struct Session {
 }
 
 /// "Is the car unlocked?", asked before a scan that can set off the alarm.
-pub struct AlarmQuestion {
+pub(crate) struct AlarmQuestion {
     pub state: String,
     pub connection: String,
     pub asked: Instant,
 }
 
 impl Session {
-    pub fn new(config: Config, hardware: Box<dyn Hardware>, interrupt: Arc<AtomicBool>) -> Self {
+    pub(crate) fn new(
+        config: Config,
+        hardware: Box<dyn Hardware>,
+        interrupt: Arc<AtomicBool>,
+    ) -> Self {
         let private = Private::new(config.full_ids);
         Self {
             config,
@@ -140,12 +144,12 @@ impl Session {
     }
 
     /// Up when the call was cancelled, took too long, or the server ends.
-    pub fn interrupt(&self) -> Arc<AtomicBool> {
+    pub(crate) fn interrupt(&self) -> Arc<AtomicBool> {
         self.interrupt.clone()
     }
 
     /// Closes the protocol in the adapter and lets go of the port.
-    pub fn close(&mut self) {
+    pub(crate) fn close(&mut self) {
         if let Some(mut link) = self.link.take() {
             // A raised flag would keep the goodbye to the adapter from being
             // sent.
@@ -161,7 +165,7 @@ impl Session {
         self.private = Private::new(self.config.full_ids);
     }
 
-    pub fn run(&mut self, tool: &str, call: &mut Call) -> Outcome {
+    pub(crate) fn run(&mut self, tool: &str, call: &mut Call) -> Outcome {
         let done = match tool {
             "list_adapters" => Ok(self.list_adapters()),
             "connect" => self.connect(call),
@@ -177,7 +181,7 @@ impl Session {
     }
 
     /// Why the person is not asked again right now, if they said no before.
-    pub fn rest(&self, refused: Option<Instant>) -> Option<String> {
+    pub(crate) fn rest(&self, refused: Option<Instant>) -> Option<String> {
         let left = self.config.ask_pause.checked_sub(refused?.elapsed())?;
         (left > Duration::ZERO).then(|| {
             format!(
@@ -188,7 +192,7 @@ impl Session {
     }
 
     /// Adds why the way to the adapter is gone, if it is, and closes it.
-    pub fn with_loss(&mut self, text: String) -> String {
+    pub(crate) fn with_loss(&mut self, text: String) -> String {
         let Some(link) = &mut self.link else {
             return text;
         };
@@ -358,7 +362,7 @@ impl Session {
     }
 
     /// Whether the call is about the connection of the app.
-    pub fn over_app(&self, call: &Call) -> bool {
+    pub(crate) fn over_app(&self, call: &Call) -> bool {
         self.app
             .as_ref()
             .is_some_and(|app| app.id == call.text("connection"))
@@ -389,7 +393,7 @@ impl Session {
     }
 
     /// A tool that only reads, over the open connection.
-    pub fn read(&mut self, tool: &str, call: &mut Call) -> Result<Value, String> {
+    pub(crate) fn read(&mut self, tool: &str, call: &mut Call) -> Result<Value, String> {
         if self.over_app(call) {
             let mut arguments = call.arguments.clone();
             if tool == "scan_control_units" {
@@ -413,7 +417,7 @@ impl Session {
     }
 
     /// The open connection, when the call names it.
-    pub fn link(&mut self, call: &Call) -> Result<&mut Link, String> {
+    pub(crate) fn link(&mut self, call: &Call) -> Result<&mut Link, String> {
         match &mut self.link {
             Some(link) if link.id == call.text("connection") => Ok(link),
             _ => Err(
@@ -424,7 +428,7 @@ impl Session {
     }
 
     /// The same for a tool that needs OBD.
-    pub fn obd(&mut self, call: &Call) -> Result<&mut Link, String> {
+    pub(crate) fn obd(&mut self, call: &Call) -> Result<&mut Link, String> {
         let link = self.link(call)?;
         needs_obd(&link.elm)?;
         Ok(link)
@@ -433,7 +437,7 @@ impl Session {
 
 /// An id nobody can guess: SipHash with the random keys the system gave the
 /// standard library.
-pub fn random_id() -> String {
+pub(crate) fn random_id() -> String {
     use std::hash::{BuildHasher, Hasher, RandomState};
     let half = || RandomState::new().build_hasher().finish();
     format!("{:016x}{:016x}", half(), half())

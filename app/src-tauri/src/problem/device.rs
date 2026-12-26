@@ -9,7 +9,7 @@
 use std::env::consts::{ARCH, OS};
 
 /// "android 14 (API 34) aarch64", "windows 10.0.26300 x86_64".
-pub fn system() -> String {
+pub(crate) fn system() -> String {
     [OS, &version(), ARCH]
         .into_iter()
         .filter(|part| !part.is_empty())
@@ -62,14 +62,14 @@ fn distribution(text: &str) -> String {
 /// Whether Caruspex may use Bluetooth and whether it is on; empty where the
 /// system does not ask for it. Only looks, never asks the user.
 #[cfg(target_os = "android")]
-pub fn bluetooth() -> String {
+pub(crate) fn bluetooth() -> String {
     crate::android::bluetooth_access()
         .map(|access| in_words(&access))
         .unwrap_or_default()
 }
 
 #[cfg(any(target_os = "macos", target_os = "ios"))]
-pub fn bluetooth() -> String {
+pub(crate) fn bluetooth() -> String {
     use objc2_core_bluetooth::{CBManager, CBManagerAuthorization as Is};
     // SAFETY: a question to the class, without arguments and without a
     // window of the system.
@@ -85,7 +85,7 @@ pub fn bluetooth() -> String {
 }
 
 #[cfg(not(any(target_os = "android", target_os = "macos", target_os = "ios")))]
-pub fn bluetooth() -> String {
+pub(crate) fn bluetooth() -> String {
     String::new()
 }
 

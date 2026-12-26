@@ -52,7 +52,7 @@ impl StayHere {
 
 /// The status and at most `most` bytes of the answer, None without a
 /// connection. Blocks, so never on the main thread.
-pub fn post(url: &str, body: &str, most: usize) -> Option<(u16, String)> {
+pub(crate) fn post(url: &str, body: &str, most: usize) -> Option<(u16, String)> {
     let url = NSURL::URLWithString(&NSString::from_str(url))?;
     let request = NSMutableURLRequest::requestWithURL(&url);
     request.setHTTPMethod(ns_string!("POST"));

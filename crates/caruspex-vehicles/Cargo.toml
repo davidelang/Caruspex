@@ -11,3 +11,6 @@ authors.workspace = true
 [dependencies]
 caruspex-i18n.workspace = true
 miniz_oxide.workspace = true
+
+[lints]
+workspace = true

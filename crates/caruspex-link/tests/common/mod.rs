@@ -11,7 +11,7 @@ use caruspex_i18n::{Language, set_language};
 use caruspex_link::{Elm327, LogFn, Transport};
 
 /// The command as the fakes compare it: no CR, LF or spaces, upper case.
-pub fn normalize(data: &[u8]) -> String {
+pub(crate) fn normalize(data: &[u8]) -> String {
     data.iter()
         .filter(|&&c| c != b'\r' && c != b'\n' && c != b' ')
         .map(|&c| (c as char).to_ascii_uppercase())
@@ -19,7 +19,7 @@ pub fn normalize(data: &[u8]) -> String {
 }
 
 /// Lines plus a blank line and the prompt, as an ELM327 answers.
-pub fn answer(lines: &[&str]) -> Vec<u8> {
+pub(crate) fn answer(lines: &[&str]) -> Vec<u8> {
     let mut out = String::new();
     for l in lines {
         out.push_str(l);
@@ -35,11 +35,11 @@ pub fn answer(lines: &[&str]) -> Vec<u8> {
 // German at the end, even when a check fails.
 // ---------------------------------------------------------------------------
 
-pub struct LanguageGuard {
+pub(crate) struct LanguageGuard {
     _lock: MutexGuard<'static, ()>,
 }
 
-pub fn language(language: Language) -> LanguageGuard {
+pub(crate) fn language(language: Language) -> LanguageGuard {
     static LOCK: Mutex<()> = Mutex::new(());
     let lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     set_language(language);
@@ -53,7 +53,7 @@ impl Drop for LanguageGuard {
 }
 
 /// A log that collects every line Elm327 writes.
-pub fn capture_log(elm: &mut Elm327) -> Arc<Mutex<Vec<String>>> {
+pub(crate) fn capture_log(elm: &mut Elm327) -> Arc<Mutex<Vec<String>>> {
     let lines = Arc::new(Mutex::new(Vec::new()));
     let sink = lines.clone();
     let log: LogFn = Box::new(move |line: &str| sink.lock().unwrap().push(line.to_string()));
@@ -62,7 +62,7 @@ pub fn capture_log(elm: &mut Elm327) -> Arc<Mutex<Vec<String>>> {
 }
 
 /// The commands out of the verbose log lines ("  > ATZ   ->   ...").
-pub fn sent_commands(log: &[String]) -> Vec<String> {
+pub(crate) fn sent_commands(log: &[String]) -> Vec<String> {
     log.iter()
         .filter_map(|line| {
             let a = line.find("> ")?;
@@ -78,7 +78,7 @@ pub fn sent_commands(log: &[String]) -> Vec<String> {
 // ---------------------------------------------------------------------------
 
 #[derive(Default)]
-pub struct FaultTransport {
+pub(crate) struct FaultTransport {
     pending: Vec<u8>,
 }
 
@@ -114,7 +114,7 @@ impl Transport for FaultTransport {
 // ---------------------------------------------------------------------------
 
 #[derive(Default)]
-pub struct SettingsTransport {
+pub(crate) struct SettingsTransport {
     pub silent: Arc<AtomicBool>,
     pending: Vec<u8>,
 }
@@ -150,7 +150,7 @@ impl Transport for SettingsTransport {
 // ---------------------------------------------------------------------------
 
 #[derive(Default)]
-pub struct ListeningBus {
+pub(crate) struct ListeningBus {
     /// By id, sent in turn.
     pub frames: BTreeMap<u32, Vec<Vec<u8>>>,
     /// Behaves like an STN chip (OBDLink EX): STI, STBC, STMA n, STM n and
@@ -294,7 +294,7 @@ fn ascii(mux: u8, text: &str) -> Vec<u8> {
 }
 
 /// A Model 3 as the DBC describes its frames.
-pub fn tesla() -> ListeningBus {
+pub(crate) fn tesla() -> ListeningBus {
     let mut bus = ListeningBus::default();
     // 132: 384.16 V (0x9610), smoothed current raw -200 -> 20.0 A.
     bus.frames.insert(
@@ -339,13 +339,13 @@ pub fn tesla() -> ListeningBus {
 // ---------------------------------------------------------------------------
 
 #[derive(Clone)]
-pub struct Reply {
+pub(crate) struct Reply {
     pub plain: Vec<&'static str>,
     pub headers: Vec<&'static str>,
 }
 
 #[derive(Default)]
-pub struct UdsOnlyCar {
+pub(crate) struct UdsOnlyCar {
     /// Given out in turn, the last one stays.
     pub replies: BTreeMap<String, Vec<Reply>>,
     pub sent: Arc<Mutex<Vec<String>>>,
@@ -354,7 +354,7 @@ pub struct UdsOnlyCar {
 }
 
 impl UdsOnlyCar {
-    pub fn count(sent: &Arc<Mutex<Vec<String>>>, cmd: &str) -> usize {
+    pub(crate) fn count(sent: &Arc<Mutex<Vec<String>>>, cmd: &str) -> usize {
         sent.lock().unwrap().iter().filter(|s| *s == cmd).count()
     }
 }
@@ -422,7 +422,7 @@ fn reply(plain: &[&'static str], headers: &[&'static str]) -> Reply {
     }
 }
 
-pub fn scripted_uds_car() -> UdsOnlyCar {
+pub(crate) fn scripted_uds_car() -> UdsOnlyCar {
     let mut car = UdsOnlyCar::default();
     let r = &mut car.replies;
     r.insert(
@@ -516,7 +516,7 @@ pub fn scripted_uds_car() -> UdsOnlyCar {
 
 /// Which adapter the demo pretends to be.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DemoAdapter {
+pub(crate) enum DemoAdapter {
     /// "ELM327 v1.5", command set of v1.4
     CloneV15,
     /// behaves like a real ELM327 v1.4b
@@ -614,7 +614,7 @@ fn resp(lines: &[&str], delay_ms: f64) -> Response {
     }
 }
 
-pub struct FakeAdapter {
+pub(crate) struct FakeAdapter {
     profile: Profile,
     latency: f64,
     gearbox: bool,
@@ -633,7 +633,7 @@ pub struct FakeAdapter {
 }
 
 impl FakeAdapter {
-    pub fn new(adapter: DemoAdapter, gearbox: bool, latency: f64) -> Self {
+    pub(crate) fn new(adapter: DemoAdapter, gearbox: bool, latency: f64) -> Self {
         let mut a = Self {
             profile: profile_for(adapter),
             latency,
@@ -1009,7 +1009,7 @@ impl Transport for FakeAdapter {
 
 /// An Elm327 connected to the fake demo adapter on protocol 6. Every line
 /// Elm327 logs (command and answer) ends up in `sent`.
-pub struct DemoRig {
+pub(crate) struct DemoRig {
     pub elm: Elm327,
     pub sent: Arc<Mutex<Vec<String>>>,
     pub connected: bool,
@@ -1017,7 +1017,7 @@ pub struct DemoRig {
 }
 
 impl DemoRig {
-    pub fn new(adapter: DemoAdapter, gearbox: bool, latency: f64) -> Self {
+    pub(crate) fn new(adapter: DemoAdapter, gearbox: bool, latency: f64) -> Self {
         let mut elm = Elm327::new();
         elm.set_verbose(true);
         let sent = capture_log(&mut elm);
@@ -1032,17 +1032,17 @@ impl DemoRig {
 }
 
 /// Answers a command itself (`Some`) or lets it through (`None`).
-pub type Rule = Box<dyn FnMut(&str) -> Option<Vec<u8>> + Send>;
+pub(crate) type Rule = Box<dyn FnMut(&str) -> Option<Vec<u8>> + Send>;
 
 /// Wraps a transport and lets a test answer chosen commands itself.
-pub struct InterceptTransport {
+pub(crate) struct InterceptTransport {
     inner: Box<dyn Transport>,
     rule: Rule,
     queued: Vec<u8>,
 }
 
 impl InterceptTransport {
-    pub fn new(
+    pub(crate) fn new(
         inner: Box<dyn Transport>,
         rule: impl FnMut(&str) -> Option<Vec<u8>> + Send + 'static,
     ) -> Self {

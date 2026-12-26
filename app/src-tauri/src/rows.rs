@@ -42,7 +42,7 @@ fn is_zero_i32(v: &i32) -> bool {
 
 /// The protocol order with the remembered protocol first; an order that
 /// does not contain it stays as it is, so a choice of the user wins.
-pub fn prefer_protocol(order: &str, protocol: &str) -> String {
+pub(crate) fn prefer_protocol(order: &str, protocol: &str) -> String {
     let mut chars = protocol.chars();
     match (chars.next(), chars.next()) {
         (Some(first), None) if order.contains(first) => std::iter::once(first)
@@ -54,7 +54,7 @@ pub fn prefer_protocol(order: &str, protocol: &str) -> String {
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct FaultRow {
+pub(crate) struct FaultRow {
     pub code: String,
     pub kind: String,
     pub text: String,
@@ -85,7 +85,7 @@ pub struct LiveEvent<'a> {
 
 /// The payload of the `log_lines` event.
 #[derive(Clone, Debug, Serialize)]
-pub struct LogLines {
+pub(crate) struct LogLines {
     pub lines: Vec<String>,
 }
 
@@ -113,7 +113,7 @@ pub struct LiveRow {
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct FreezeFrameRow {
+pub(crate) struct FreezeFrameRow {
     pub frame: i32,
     pub dtc: String,
     /// See [`FaultRow::full_code`].
@@ -125,7 +125,7 @@ pub struct FreezeFrameRow {
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct UdsDtcRow {
+pub(crate) struct UdsDtcRow {
     pub code: String,
     pub failure_text: String,
     pub text: String,
@@ -137,7 +137,7 @@ pub struct UdsDtcRow {
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct UdsEcuRow {
+pub(crate) struct UdsEcuRow {
     pub request: u32,
     pub response: u32,
     pub extended29: bool,
@@ -161,7 +161,7 @@ pub struct UdsEcuRow {
 /// A control unit a scan did not ask because that can set off the alarm.
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct LeftOutRow {
+pub(crate) struct LeftOutRow {
     pub request: u32,
     pub response: u32,
     pub kind: i32,
@@ -170,7 +170,7 @@ pub struct LeftOutRow {
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct CustomRow {
+pub(crate) struct CustomRow {
     pub key: i32,
     pub name: String,
     pub short_name: String,
@@ -189,7 +189,7 @@ pub struct CustomRow {
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct HealthFindingRow {
+pub(crate) struct HealthFindingRow {
     /// The stable rule id ("fuel_trim_bank1"), for "Was soll ich jetzt tun?".
     pub id: String,
     pub level: i32,
@@ -201,7 +201,7 @@ pub struct HealthFindingRow {
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct MonitorGuideRow {
+pub(crate) struct MonitorGuideRow {
     pub name: String,
     pub complete: bool,
     pub explanation: String,
@@ -214,7 +214,7 @@ pub struct MonitorGuideRow {
 /// PID 01 entry.
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct CycleMonitorRow {
+pub(crate) struct CycleMonitorRow {
     pub name: String,
     pub enabled: bool,
     pub complete: bool,
@@ -223,7 +223,7 @@ pub struct CycleMonitorRow {
 /// The self test that judges a cleared code.
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct RepairTestRow {
+pub(crate) struct RepairTestRow {
     pub code: String,
     pub test: String,
     pub complete: bool,
@@ -233,7 +233,7 @@ pub struct RepairTestRow {
 /// tests of the cleared codes. None where the car does not say.
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct RepairCheckRow {
+pub(crate) struct RepairCheckRow {
     pub distance_km: Option<f64>,
     pub warm_ups: Option<f64>,
     pub tests: Vec<RepairTestRow>,
@@ -241,7 +241,7 @@ pub struct RepairCheckRow {
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct AdapterCheckRow {
+pub(crate) struct AdapterCheckRow {
     pub command: String,
     pub version: String,
     pub supported: bool,
@@ -250,7 +250,7 @@ pub struct AdapterCheckRow {
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct AdapterRow {
+pub(crate) struct AdapterRow {
     pub reachable: bool,
     pub version: String,
     pub description: String,
@@ -270,7 +270,7 @@ pub struct AdapterRow {
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct HealthRow {
+pub(crate) struct HealthRow {
     /// -1 when not a single check could be made, the grade as well.
     pub score: i32,
     pub grade: i32,
@@ -305,7 +305,7 @@ impl Default for HealthRow {
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct EcuScanRow {
+pub(crate) struct EcuScanRow {
     pub address: i32,
     pub name: String,
     pub present: bool,
@@ -316,7 +316,7 @@ pub struct EcuScanRow {
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct MonitorRow {
+pub(crate) struct MonitorRow {
     /// Component and test number, "21:80"; with the unit behind it when two
     /// control units report the same test. The garage follows a test by it.
     pub id: String,
@@ -333,7 +333,7 @@ pub struct MonitorRow {
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct OxygenRow {
+pub(crate) struct OxygenRow {
     pub name: String,
     pub sensor: i32,
     pub value: f64,
@@ -342,7 +342,7 @@ pub struct OxygenRow {
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct StatusRow {
+pub(crate) struct StatusRow {
     pub valid: bool,
     pub mil: bool,
     pub fault_count: i32,
@@ -352,7 +352,7 @@ pub struct StatusRow {
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct BleDeviceRow {
+pub(crate) struct BleDeviceRow {
     pub id: String,
     pub name: String,
     pub score: i32,
@@ -383,7 +383,7 @@ impl From<&caruspex_link::bluetooth::BleDevice> for BleDeviceRow {
 /// One finding of the used car check.
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct UsedCarItemRow {
+pub(crate) struct UsedCarItemRow {
     pub id: String,
     /// "identity", "mileage", "clearing", "readiness", "faults", "health", "battery".
     pub section: String,
@@ -397,7 +397,7 @@ pub struct UsedCarItemRow {
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct UsedCarMileageRow {
+pub(crate) struct UsedCarMileageRow {
     pub source: String,
     pub km: f64,
 }
@@ -406,7 +406,7 @@ pub struct UsedCarMileageRow {
 /// said nothing.
 #[derive(Clone, Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct LifetimeRow {
+pub(crate) struct LifetimeRow {
     /// Whether the layout of distance and fuel was seen on enough cars.
     pub confirmed: bool,
     pub distance_km: f64,
@@ -423,7 +423,7 @@ pub struct LifetimeRow {
 
 impl LifetimeRow {
     /// `None` for a car that gives out no such value.
-    pub fn of(v: &LifetimeValues) -> Option<Self> {
+    pub(crate) fn of(v: &LifetimeValues) -> Option<Self> {
         let number = |value: Option<f64>| value.unwrap_or(-1.0);
         v.has_values().then(|| Self {
             confirmed: LAYOUT_CONFIRMED,
@@ -442,7 +442,7 @@ impl LifetimeRow {
 /// nothing.
 #[derive(Clone, Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct UsedCarRow {
+pub(crate) struct UsedCarRow {
     /// 0 green, 1 yellow, 2 red.
     pub light: i32,
     pub headline: String,
@@ -476,7 +476,7 @@ pub struct UsedCarRow {
 /// The key numbers of a used truck check. -1 where the truck said nothing.
 #[derive(Clone, Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct TruckUsedFactsRow {
+pub(crate) struct TruckUsedFactsRow {
     pub engine_hours: f64,
     /// Share of the engine hours at idle, %.
     pub idle_share: f64,

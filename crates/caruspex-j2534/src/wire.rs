@@ -213,7 +213,7 @@ fn decode_ioctl(input: &mut In<'_>) -> io::Result<Ioctl> {
 }
 
 impl Call {
-    pub fn encode(&self) -> Vec<u8> {
+    pub(crate) fn encode(&self) -> Vec<u8> {
         let mut out = Out::default();
         match self {
             Call::Load(path) => {
@@ -277,7 +277,7 @@ impl Call {
         out.0
     }
 
-    pub fn decode(bytes: &[u8]) -> io::Result<Call> {
+    pub(crate) fn decode(bytes: &[u8]) -> io::Result<Call> {
         let mut input = In(bytes);
         Ok(match input.u8()? {
             0 => Call::Load(input.text()?),
@@ -320,7 +320,7 @@ impl Call {
 }
 
 impl Reply {
-    pub fn encode(&self) -> Vec<u8> {
+    pub(crate) fn encode(&self) -> Vec<u8> {
         let mut out = Out::default();
         match self {
             Reply::Loaded(error) => {
@@ -366,7 +366,7 @@ impl Reply {
         out.0
     }
 
-    pub fn decode(bytes: &[u8]) -> io::Result<Reply> {
+    pub(crate) fn decode(bytes: &[u8]) -> io::Result<Reply> {
         let mut input = In(bytes);
         Ok(match input.u8()? {
             0 => Reply::Loaded(input.text()?),

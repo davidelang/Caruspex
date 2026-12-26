@@ -2,12 +2,12 @@
 //! are the ones scripts already rely on.
 
 /// The help text, byte for byte the one of the C++ version.
-pub const USAGE: &str = include_str!("usage.txt");
+pub(crate) const USAGE: &str = include_str!("usage.txt");
 
 /// What `std::stoi` accepts: optional white space, a sign, digits (up to the
 /// first character that is none); anything else, or a value outside `i32`,
 /// is an error.
-pub fn stoi(text: &str) -> Option<i32> {
+pub(crate) fn stoi(text: &str) -> Option<i32> {
     let (value, _) = strto(text, 10)?;
     i32::try_from(value).ok()
 }
@@ -51,7 +51,7 @@ pub(crate) fn strto(text: &str, radix: u32) -> Option<(i64, usize)> {
 }
 
 #[derive(Debug)]
-pub struct Options {
+pub(crate) struct Options {
     pub tcp: String,
     pub port: String,
     pub baud: i32,
@@ -101,7 +101,7 @@ pub struct Options {
 impl Options {
     /// Reads everything after the command. The error is the complete text to
     /// print (with the usage text where the C++ version prints it).
-    pub fn parse(argv: &[String]) -> Result<Options, String> {
+    pub(crate) fn parse(argv: &[String]) -> Result<Options, String> {
         let mut o = Options {
             tcp: String::new(),
             port: "COM3".to_string(),

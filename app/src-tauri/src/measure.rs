@@ -51,7 +51,7 @@ impl Default for Trip {
     }
 }
 
-pub type TripState = Mutex<Trip>;
+pub(crate) type TripState = Mutex<Trip>;
 
 impl Trip {
     pub fn reset(&mut self, config: &TripConfigArg) {
@@ -119,7 +119,7 @@ fn summary_json(s: &TripSummary) -> Value {
 }
 
 #[derive(Deserialize)]
-pub struct SpeedSampleArg {
+pub(crate) struct SpeedSampleArg {
     pub t: f64,
     pub kmh: f64,
 }
@@ -151,7 +151,7 @@ fn performance_json(r: &PerformanceReport) -> Value {
     })
 }
 
-pub fn analyze_performance(samples: &[SpeedSampleArg]) -> Value {
+pub(crate) fn analyze_performance(samples: &[SpeedSampleArg]) -> Value {
     let samples = samples
         .iter()
         .map(|s| SpeedSample { t: s.t, kmh: s.kmh })
@@ -160,14 +160,14 @@ pub fn analyze_performance(samples: &[SpeedSampleArg]) -> Value {
 }
 
 #[derive(Deserialize)]
-pub struct VoltageSampleArg {
+pub(crate) struct VoltageSampleArg {
     pub t: f64,
     pub volts: f64,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct BatteryInputArg {
+pub(crate) struct BatteryInputArg {
     #[serde(rename = "type")]
     pub battery_type: i32,
     pub start_stop: bool,
@@ -198,7 +198,7 @@ fn battery_json(r: &BatteryReport) -> Value {
     })
 }
 
-pub fn evaluate_battery(input: &BatteryInputArg) -> Value {
+pub(crate) fn evaluate_battery(input: &BatteryInputArg) -> Value {
     let input = BatteryInput {
         battery_type: match input.battery_type {
             1 => BatteryType::Flooded,
@@ -225,7 +225,7 @@ pub fn evaluate_battery(input: &BatteryInputArg) -> Value {
     battery_json(&evaluate(&input))
 }
 
-pub fn battery_test_steps() -> Value {
+pub(crate) fn battery_test_steps() -> Value {
     Value::Array(
         steps()
             .iter()

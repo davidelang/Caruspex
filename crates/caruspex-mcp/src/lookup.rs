@@ -34,7 +34,7 @@ fn is_bmw_number(code: &str) -> bool {
     code.len() == 6 && code.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-pub fn explain(code: &str, brand: &str) -> Result<Value, String> {
+pub(crate) fn explain(code: &str, brand: &str) -> Result<Value, String> {
     let family = brand_family(brand);
     let info = lookup_dtc(code, brand);
     if !(is_code(&info.code) || family == "BMW" && is_bmw_number(&info.code)) {
@@ -66,7 +66,7 @@ pub fn explain(code: &str, brand: &str) -> Result<Value, String> {
 }
 
 /// One fault code as the reading tools show it.
-pub fn code_row(code: &str, brand: &str) -> Value {
+pub(crate) fn code_row(code: &str, brand: &str) -> Value {
     let info = lookup_dtc(code, brand);
     json!({
         "code": code,
@@ -77,7 +77,7 @@ pub fn code_row(code: &str, brand: &str) -> Value {
     })
 }
 
-pub fn find_vehicle(query: &str, year: i32, offset: usize) -> Value {
+pub(crate) fn find_vehicle(query: &str, year: i32, offset: usize) -> Value {
     // One more than shown tells whether there is a next page.
     let mut hits = catalog::search(query, offset + CARS + 1);
     let more = hits.len() > offset + CARS;
@@ -90,7 +90,7 @@ pub fn find_vehicle(query: &str, year: i32, offset: usize) -> Value {
     })
 }
 
-pub fn car_row(g: &VehicleGeneration, year: i32) -> Value {
+pub(crate) fn car_row(g: &VehicleGeneration, year: i32) -> Value {
     json!({
         "car": catalog::display_name(g),
         "engines": catalog::powertrain_text(g.powertrains),

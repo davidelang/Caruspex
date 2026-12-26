@@ -20,7 +20,7 @@ const BACKTRACE_LINES: usize = 60;
 
 /// Where the reports go: next to the garage, in crash-reports/.
 /// CARUSPEX_CRASH_DIR lets tests and screenshots use their own.
-pub fn reports_dir(data_dir: &Path) -> PathBuf {
+pub(crate) fn reports_dir(data_dir: &Path) -> PathBuf {
     if let Some(dir) = std::env::var_os("CARUSPEX_CRASH_DIR").filter(|d| !d.is_empty()) {
         return PathBuf::from(dir);
     }
@@ -33,13 +33,13 @@ pub fn reports_dir(data_dir: &Path) -> PathBuf {
 /// A report the user has not decided about yet.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct CrashReport {
+pub(crate) struct CrashReport {
     pub path: String,
     pub text: String,
 }
 
 /// Installs the panic hook. The default hook still prints to stderr.
-pub fn install(dir: PathBuf, app: AppHandle) {
+pub(crate) fn install(dir: PathBuf, app: AppHandle) {
     let _ = DIR.set(dir);
     let _ = APP.set(app);
     let previous = std::panic::take_hook();
@@ -99,7 +99,7 @@ fn scrub(text: &str, home: &str) -> String {
 }
 
 /// The text of a report.
-pub fn report_text(
+pub(crate) fn report_text(
     message: &str,
     location: &str,
     thread: &str,
@@ -125,7 +125,7 @@ pub fn report_text(
 }
 
 /// Writes the report into `dir` as crash-<time>.txt.
-pub fn write_report(
+pub(crate) fn write_report(
     dir: &Path,
     text: &str,
     when: &jiff::ZonedDateTime,
@@ -164,7 +164,7 @@ fn undecided(dir: &Path) -> Vec<PathBuf> {
 }
 
 /// The newest report nobody has decided about.
-pub fn pending(dir: &Path) -> Option<CrashReport> {
+pub(crate) fn pending(dir: &Path) -> Option<CrashReport> {
     let path = undecided(dir).pop()?;
     let text = std::fs::read_to_string(&path).ok()?;
     Some(CrashReport {
@@ -178,7 +178,7 @@ pub fn pending(dir: &Path) -> Option<CrashReport> {
 /// neither are the older ones: each start would bring up the next of them,
 /// as if Caruspex had crashed again. Only files in the report folder are
 /// touched.
-pub fn mark_seen(dir: &Path, path: &str) -> Result<(), String> {
+pub(crate) fn mark_seen(dir: &Path, path: &str) -> Result<(), String> {
     let path = PathBuf::from(path);
     if path.parent() != Some(dir) {
         return Err(format!("not a crash report: {}", path.display()));
@@ -202,7 +202,7 @@ pub fn mark_seen(dir: &Path, path: &str) -> Result<(), String> {
 }
 
 /// The reports folder of this run, for the commands.
-pub fn dir() -> Option<&'static PathBuf> {
+pub(crate) fn dir() -> Option<&'static PathBuf> {
     DIR.get()
 }
 

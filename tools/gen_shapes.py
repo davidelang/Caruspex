@@ -462,14 +462,14 @@ use crate::shapes::Kind;
 
 /// The fields in the order of the bits in a row's mask.
 #[rustfmt::skip]
-pub static FIELDS: &[(&str, Kind)] = &[
+pub(crate) static FIELDS: &[(&str, Kind)] = &[
 {new_line.join(fields)}
 ];
 
 /// One entry per generation in the order of the catalog: the number of rows,
 /// then per row the body, {MASK_BYTES} bytes of mask and one byte per field it sets.
 #[rustfmt::skip]
-pub static DATA: &[u8] = &[
+pub(crate) static DATA: &[u8] = &[
 {new_line.join(rows)}
 ];
 """

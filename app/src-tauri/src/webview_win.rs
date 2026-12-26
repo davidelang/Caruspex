@@ -23,7 +23,7 @@ use windows_core::{HSTRING, Interface};
 
 /// Prints the page in `webview` to `path`. The answer comes through `done`
 /// once WebView2 has written the file.
-pub fn print_to_pdf(webview: &WebviewWindow, path: &Path, done: Sender<Result<(), String>>) {
+pub(crate) fn print_to_pdf(webview: &WebviewWindow, path: &Path, done: Sender<Result<(), String>>) {
     let target = HSTRING::from(path.as_os_str());
     let failed = done.clone();
     let unreachable = done.clone();
@@ -54,7 +54,7 @@ pub fn print_to_pdf(webview: &WebviewWindow, path: &Path, done: Sender<Result<()
 }
 
 /// Saves a PNG picture of what `webview` shows to `path`.
-pub fn capture_png(webview: &WebviewWindow, path: &Path, done: Sender<Result<(), String>>) {
+pub(crate) fn capture_png(webview: &WebviewWindow, path: &Path, done: Sender<Result<(), String>>) {
     let target = HSTRING::from(path.as_os_str());
     let failed = done.clone();
     let _ = webview.with_webview(move |platform| {
@@ -91,7 +91,7 @@ pub fn capture_png(webview: &WebviewWindow, path: &Path, done: Sender<Result<(),
 /// While the window is minimised WebView2 gives back what it only holds to
 /// draw faster. The page goes on running, so a recording or the trip
 /// computer misses nothing.
-pub fn shrink_while_minimized(window: &tauri::Window) {
+pub(crate) fn shrink_while_minimized(window: &tauri::Window) {
     static SMALL: AtomicBool = AtomicBool::new(false);
     let small = window.is_minimized().unwrap_or(false);
     if SMALL.swap(small, Ordering::Relaxed) == small {

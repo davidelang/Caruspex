@@ -53,17 +53,17 @@ impl Hardware for NoHardware {
     }
 }
 
-pub const DEMO: &str = "demo";
-pub const RECORDING: &str = "recording:";
+pub(crate) const DEMO: &str = "demo";
+pub(crate) const RECORDING: &str = "recording:";
 
 /// Recordings listed at most, and the largest one opened: a whole one is
 /// held in memory while it plays.
-pub const RECORDINGS_SHOWN: usize = 50;
+pub(crate) const RECORDINGS_SHOWN: usize = 50;
 const RECORDING_BYTES: u64 = 32 << 20;
 
 /// The recordings in the released places. The AI only ever names one of
 /// these, no path of its own reaches the file system.
-pub fn recordings(released: &[PathBuf]) -> Vec<(String, PathBuf)> {
+pub(crate) fn recordings(released: &[PathBuf]) -> Vec<(String, PathBuf)> {
     let mut found: Vec<(String, PathBuf)> = Vec::new();
     for place in released {
         let Ok(place) = place.canonicalize() else {
@@ -103,7 +103,7 @@ pub fn recordings(released: &[PathBuf]) -> Vec<(String, PathBuf)> {
     found
 }
 
-pub fn open_recording(released: &[PathBuf], name: &str) -> Result<Opened, String> {
+pub(crate) fn open_recording(released: &[PathBuf], name: &str) -> Result<Opened, String> {
     let list = recordings(released);
     // A name with a VIN in it was shown shortened and comes back like that.
     let mut fitting = list
@@ -144,7 +144,7 @@ pub fn open_recording(released: &[PathBuf], name: &str) -> Result<Opened, String
 
 /// The demo car ten minutes after ignition on: warm, so that the values say
 /// something.
-pub fn open_demo() -> Opened {
+pub(crate) fn open_demo() -> Opened {
     let origin = Instant::now();
     Opened {
         transport: Box::new(DemoTransport::new(DemoOptions {

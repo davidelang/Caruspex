@@ -38,7 +38,7 @@ pub(crate) const PDF_LANGUAGES: [Language; 8] = [
 /// The report language for `--lang`: English if none is given, an error
 /// for an unknown code, and English with a note for a language the PDF
 /// fonts cannot show.
-pub fn report_language(code: &str) -> Result<(Language, Option<String>), String> {
+pub(crate) fn report_language(code: &str) -> Result<(Language, Option<String>), String> {
     if code.is_empty() {
         return Ok((Language::English, None));
     }
@@ -97,7 +97,7 @@ fn coloured(style: Style, color: Color) -> Style {
 
 /// One stored, pending or permanent fault.
 #[derive(Clone, Debug, Default)]
-pub struct ReportFault {
+pub(crate) struct ReportFault {
     pub code: String,
     pub kind: String,
     pub text: String,
@@ -112,14 +112,14 @@ pub struct ReportFault {
 }
 
 #[derive(Clone, Debug)]
-pub struct ReportFinding {
+pub(crate) struct ReportFinding {
     pub level: Level,
     pub title: String,
     pub text: String,
 }
 
 #[derive(Clone, Debug, Default)]
-pub struct ReportMonitor {
+pub(crate) struct ReportMonitor {
     pub name: String,
     pub component: String,
     pub value: String,
@@ -130,7 +130,7 @@ pub struct ReportMonitor {
 /// Everything the report shows, read from the car first, so the layout can
 /// be tested without one.
 #[derive(Clone, Debug, Default)]
-pub struct ReportData {
+pub(crate) struct ReportData {
     /// "20.11.2026, 14:05" as in the app.
     pub created: String,
     /// "D:20261120140500" for the document info.
@@ -202,7 +202,7 @@ fn monitor_row(m: &MonitorResult) -> ReportMonitor {
 
 /// Reads what the report needs. The order of the requests is the one of
 /// `health`, then identity, odometer and the first freeze frame.
-pub fn collect(obd: &mut Obd2, seconds: i32, progress: &dyn Fn(&str)) -> ReportData {
+pub(crate) fn collect(obd: &mut Obd2, seconds: i32, progress: &dyn Fn(&str)) -> ReportData {
     let HealthRun {
         status,
         faults,
@@ -446,7 +446,7 @@ fn lifetime_section(flow: &mut Flow, v: &LifetimeValues) {
 }
 
 /// Lays out the report in the active language.
-pub fn build(data: &ReportData) -> Document {
+pub(crate) fn build(data: &ReportData) -> Document {
     let title = l("Prüfbericht", "Diagnostic report");
     let mut doc = Document::new(&if data.vin.is_empty() {
         format!("Caruspex: {title}")
@@ -731,7 +731,13 @@ pub fn build(data: &ReportData) -> Document {
 }
 
 /// The `report` command: reads the car, writes `path`.
-pub fn run(elm: &mut Elm327, path: &str, seconds: i32, as_json: bool, language: Language) -> i32 {
+pub(crate) fn run(
+    elm: &mut Elm327,
+    path: &str,
+    seconds: i32,
+    as_json: bool,
+    language: Language,
+) -> i32 {
     let progress = |text: &str| {
         if !as_json {
             say(&format!("{text}\n"));

@@ -467,7 +467,7 @@ mod usb {
             .to_string()
     }
 
-    pub fn channels() -> Vec<VendorChannel> {
+    pub(crate) fn channels() -> Vec<VendorChannel> {
         let sticks = sticks();
         let several = sticks.len() > 1;
         let channel = |d: &DeviceInfo| {
@@ -484,7 +484,7 @@ mod usb {
         sticks.iter().map(channel).collect()
     }
 
-    pub struct NusbPipe {
+    pub(crate) struct NusbPipe {
         interface: Interface,
         number: u16,
         input: Endpoint<Bulk, In>,
@@ -518,7 +518,7 @@ mod usb {
         }
     }
 
-    pub fn open(serial: &str) -> Result<NusbPipe, String> {
+    pub(crate) fn open(serial: &str) -> Result<NusbPipe, String> {
         let found = sticks()
             .into_iter()
             .find(|d| serial.is_empty() || d.serial_number() == Some(serial));

@@ -13,11 +13,11 @@ use serde_json::Value;
 use crate::worker::kkl_test::{KklTestReport, KklWakeRow};
 
 /// The folder below the config folder.
-pub const REPORT_FOLDER: &str = "test-reports";
+pub(crate) const REPORT_FOLDER: &str = "test-reports";
 
 #[derive(Serialize, Debug)]
 #[serde(rename_all = "camelCase")]
-pub struct SavedReport {
+pub(crate) struct SavedReport {
     pub folder: String,
     pub json: String,
     pub text: String,
@@ -97,7 +97,7 @@ fn wake_text(w: &KklWakeRow, out: &mut Vec<String>) {
 }
 
 /// The plain text version.
-pub fn render_text(report: &KklTestReport, context: &[String]) -> String {
+pub(crate) fn render_text(report: &KklTestReport, context: &[String]) -> String {
     let mut out: Vec<String> = Vec::new();
     let title = if report.kind == "cable" {
         "Caruspex KKL cable test (cable on USB only)"
@@ -208,7 +208,7 @@ fn free_name(folder: &Path, kind: &str, date: &str) -> PathBuf {
 }
 
 /// Writes both files and says where they are.
-pub fn save(
+pub(crate) fn save(
     config_dir: &Path,
     mut report: Value,
     context: &[String],
@@ -255,7 +255,7 @@ pub fn save(
 }
 
 /// Only files in the report folder may be shown in the file manager.
-pub fn inside_report_folder(config_dir: &Path, path: &Path) -> bool {
+pub(crate) fn inside_report_folder(config_dir: &Path, path: &Path) -> bool {
     let folder = config_dir.join(REPORT_FOLDER);
     match (folder.canonicalize(), path.canonicalize()) {
         (Ok(folder), Ok(path)) => path.starts_with(folder),

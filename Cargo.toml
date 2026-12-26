@@ -62,6 +62,10 @@ jiff = "1.0.0"
 # Property tests of the parsers (fuzz-style, on the stable toolchain).
 proptest = { version = "1.12", default-features = false, features = ["std"] }
 
+[workspace.lints.rust]
+# Nothing that is `pub` may be unreachable from outside its own crate (#333).
+unreachable_pub = "warn"
+
 [profile.release]
 lto = "thin"
 codegen-units = 1

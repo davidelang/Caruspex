@@ -7,7 +7,7 @@ use crate::anatomy::Measured as M;
 
 /// Sorted by brand, model and generation (byte order) for a binary search.
 #[rustfmt::skip]
-pub static MEASURED: &[M] = &[
+pub(crate) static MEASURED: &[M] = &[
     M { brand: "Abarth", model: "500", generation: "I", length: 3670, width: 1680, height: 1520, wheelbase: 2320, track: 0, mass: 0, item: "", doc: "RDW Open Data, Gekentekende voertuigen" },
     M { brand: "Abarth", model: "600e", generation: "I", length: 4190, width: 1780, height: 1500, wheelbase: 2560, track: 0, mass: 0, item: "", doc: "RDW Open Data, Gekentekende voertuigen" },
     M { brand: "Acura", model: "ILX", generation: "I", length: 4549, width: 1794, height: 1413, wheelbase: 2670, track: 0, mass: 0, item: "Q2113800", doc: "" },

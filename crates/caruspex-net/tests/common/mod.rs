@@ -30,7 +30,7 @@ fn hex_bytes(s: &str) -> Option<Vec<u8>> {
 /// One answer: the sending unit as the adapter shows it ("7E8", empty
 /// without headers) and its bytes, service byte first.
 #[derive(Debug, Clone)]
-pub struct Message {
+pub(crate) struct Message {
     pub source: String,
     pub data: Vec<u8>,
 }
@@ -84,7 +84,7 @@ impl Reassembly {
     }
 }
 
-pub struct MiniElm<T: Transport> {
+pub(crate) struct MiniElm<T: Transport> {
     pub transport: T,
     pub headers: bool,
     pub obd_on_uds: bool,
@@ -93,7 +93,7 @@ pub struct MiniElm<T: Transport> {
 }
 
 impl<T: Transport> MiniElm<T> {
-    pub fn new(transport: T) -> Self {
+    pub(crate) fn new(transport: T) -> Self {
         Self {
             transport,
             headers: false,
@@ -104,7 +104,7 @@ impl<T: Transport> MiniElm<T> {
     }
 
     /// As Elm327::send: the cleaned lines, empty if nothing came.
-    pub fn send(&mut self, command: &str, timeout_ms: u64) -> Vec<String> {
+    pub(crate) fn send(&mut self, command: &str, timeout_ms: u64) -> Vec<String> {
         self.transport.flush_input();
         self.transport.write(format!("{command}\r").as_bytes());
         let mut buffer = String::new();
@@ -140,13 +140,13 @@ impl<T: Transport> MiniElm<T> {
         lines
     }
 
-    pub fn at_ok(&mut self, command: &str) -> bool {
+    pub(crate) fn at_ok(&mut self, command: &str) -> bool {
         self.send(command, 2000)
             .iter()
             .any(|l| l.to_ascii_uppercase().contains("OK"))
     }
 
-    pub fn set_headers(&mut self, on: bool) -> bool {
+    pub(crate) fn set_headers(&mut self, on: bool) -> bool {
         let ok = self.at_ok(if on { "ATH1" } else { "ATH0" });
         if ok {
             self.headers = on;
@@ -159,7 +159,7 @@ impl<T: Transport> MiniElm<T> {
     }
 
     /// The lines of an answer as messages, ISO-TP put back together.
-    pub fn decode(&self, lines: &[String]) -> Vec<Message> {
+    pub(crate) fn decode(&self, lines: &[String]) -> Vec<Message> {
         let mut out = Vec::new();
         // Multi frame answers in progress: source, expected length, bytes.
         let mut open: Vec<(String, usize, Vec<u8>)> = Vec::new();
@@ -234,14 +234,14 @@ impl<T: Transport> MiniElm<T> {
         out
     }
 
-    pub fn request(&mut self, command: &str, timeout_ms: u64) -> Vec<Message> {
+    pub(crate) fn request(&mut self, command: &str, timeout_ms: u64) -> Vec<Message> {
         let lines = self.send(command, timeout_ms);
         self.decode(&lines)
     }
 
     /// Elm327::connect: reset, settings, then each protocol of the order with
     /// 0100 (and 22F400 for OBD on UDS). Returns the protocol text.
-    pub fn connect(&mut self, order: &str) -> Result<String, String> {
+    pub(crate) fn connect(&mut self, order: &str) -> Result<String, String> {
         self.obd_on_uds = false;
         let banner = self.send("ATZ", 6000);
         if banner.is_empty() {
@@ -279,7 +279,7 @@ impl<T: Transport> MiniElm<T> {
         Err("No contact with the control unit.".into())
     }
 
-    pub fn read_vin(&mut self) -> String {
+    pub(crate) fn read_vin(&mut self) -> String {
         let (command, head): (&str, &[u8]) = if self.obd_on_uds {
             ("22F802", &[0x62, 0xF8, 0x02])
         } else {
@@ -298,7 +298,7 @@ impl<T: Transport> MiniElm<T> {
     }
 
     /// Service 03 on CAN: count byte, then two bytes per code.
-    pub fn read_faults(&mut self) -> Vec<(String, String)> {
+    pub(crate) fn read_faults(&mut self) -> Vec<(String, String)> {
         let mut out = Vec::new();
         for m in self.request("03", 5000) {
             if m.data.first() != Some(&0x43) || m.data.len() < 2 {
@@ -324,13 +324,13 @@ impl<T: Transport> MiniElm<T> {
     }
 
     /// Uds::setup for a unit with extended address (BMW): raw frames.
-    pub fn address_extended(&mut self, request: u32, response: u32) -> bool {
+    pub(crate) fn address_extended(&mut self, request: u32, response: u32) -> bool {
         self.at_ok(&format!("ATSH{:03X}", request & 0x7FF))
             && self.at_ok(&format!("ATCRA{:03X}", response & 0x7FF))
             && self.at_ok("ATCAF0")
     }
 
-    pub fn restore_default(&mut self) {
+    pub(crate) fn restore_default(&mut self) {
         self.at_ok("ATCAF1");
         self.at_ok("ATFCSM0");
         self.at_ok("ATSH7DF");
@@ -361,7 +361,7 @@ impl<T: Transport> MiniElm<T> {
 
     /// uds::extendedRequest: single frame out, the answer with flow control
     /// from the tester. `None` if the unit did not answer.
-    pub fn extended_request(
+    pub(crate) fn extended_request(
         &mut self,
         target: u8,
         tester: u8,
@@ -394,7 +394,7 @@ impl<T: Transport> MiniElm<T> {
     }
 
     /// Elm327::monitorLines and captureFrames: raw frames of one id.
-    pub fn capture_frames(
+    pub(crate) fn capture_frames(
         &mut self,
         can_id: u32,
         duration_ms: u64,

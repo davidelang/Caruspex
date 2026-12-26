@@ -7,7 +7,7 @@ use crate::pid_packs::{ALWAYS, CarRow, ONCE, PackRow, Repeat, ValueRow};
 use caruspex_data::pids::PidCategory as C;
 use caruspex_i18n::Text;
 
-pub static PACKS: &[PackRow] = &[
+pub(crate) static PACKS: &[PackRow] = &[
     PackRow { id: "caruspex-demo", title: Text::new("Caruspex Demo", "Caruspex demo"), category: C::Custom, listen: false, session: 0x00 },  // caruspex-demo.csv
     PackRow { id: "alfa-giulia-stelvio-diesel", title: Text::new("Alfa Romeo Giulia und Stelvio, Diesel", "Alfa Romeo Giulia and Stelvio, diesel"), category: C::Custom, listen: false, session: 0x00 },  // alfa-giulia-stelvio-diesel.csv
     PackRow { id: "alfa-giulia-stelvio-petrol", title: Text::new("Alfa Romeo Giulia und Stelvio, Benziner", "Alfa Romeo Giulia and Stelvio, petrol"), category: C::Custom, listen: false, session: 0x00 },  // alfa-giulia-stelvio-petrol.csv
@@ -61,7 +61,7 @@ pub static PACKS: &[PackRow] = &[
     PackRow { id: "opendbc-vw-pq", title: Text::new("Volkswagen-Konzern, Plattform PQ (opendbc, Mithören)", "Volkswagen group, PQ platform (opendbc, listening)"), category: C::Custom, listen: true, session: 0x00 },  // opendbc-vw-pq.csv
 ];
 
-pub static CARS: &[CarRow] = &[
+pub(crate) static CARS: &[CarRow] = &[
     CarRow { pack: 1, brand: "Alfa Romeo", model: "Giulia", year_from: 2016, year_to: 2030 },
     CarRow { pack: 1, brand: "Alfa Romeo", model: "Stelvio", year_from: 2017, year_to: 2030 },
     CarRow { pack: 2, brand: "Alfa Romeo", model: "Giulia", year_from: 2016, year_to: 2030 },
@@ -249,7 +249,7 @@ pub static CARS: &[CarRow] = &[
     CarRow { pack: 50, brand: "Volkswagen", model: "Sharan", year_from: 2018, year_to: 2022 },
 ];
 
-pub static VALUES: &[ValueRow] = &[
+pub(crate) static VALUES: &[ValueRow] = &[
     // caruspex-demo
     ValueRow { pack: 0, name: Text::new("Ölstand", "Oil level"), short_name: Text::new("Ölstand", "Oil level"), request: "221001", header: "7E0", response: "7E8", equation: "A", min: 0.0, max: 100.0, unit: "%", source: "Caruspex demo car, DemoTransport.cpp (engine 7E0, identifier 1001)", repeat: ONCE, no_value: ALWAYS },
     ValueRow { pack: 0, name: Text::new("Öltemperatur", "Oil temperature"), short_name: Text::new("Öltemp.", "Oil T"), request: "221002", header: "7E0", response: "7E8", equation: "SIGNED16(INT16(A:B))/10", min: -20.0, max: 150.0, unit: "°C", source: "Caruspex demo car, DemoTransport.cpp (engine 7E0, identifier 1002, signed tenths of a degree)", repeat: ONCE, no_value: ALWAYS },

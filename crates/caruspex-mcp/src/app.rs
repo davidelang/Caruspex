@@ -29,7 +29,7 @@ use crate::tools;
 use crate::units::Scan;
 
 /// The id of the app in `list_adapters`.
-pub const APP: &str = "app";
+pub(crate) const APP: &str = "app";
 
 /// Raised with every change that the other side must know about.
 const VERSION: u64 = 1;
@@ -462,14 +462,14 @@ impl Loan {
 }
 
 /// The connection of the app, as the server remembers it.
-pub struct Borrowed {
+pub(crate) struct Borrowed {
     pub id: String,
     /// What to ask the person before the units are read.
     pub alarm: Option<String>,
 }
 
 /// Whether the app lends its connection right now, and if it cannot, why.
-pub fn there(place: &Place, program: &str) -> Result<bool, String> {
+pub(crate) fn there(place: &Place, program: &str) -> Result<bool, String> {
     match visit(place) {
         Ok(mut channel) => greet(&mut channel, program).map(|()| true),
         Err(NoVisit::Nobody) => Ok(false),
@@ -507,7 +507,7 @@ fn greet(channel: &mut Channel, program: &str) -> Result<(), String> {
 
 /// Asks the app. The way is opened for each question, so nobody holds it in
 /// between, and closed when `stopped` says so, which ends the work there.
-pub fn borrow(
+pub(crate) fn borrow(
     place: &Place,
     program: &str,
     tool: &str,

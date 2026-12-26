@@ -304,19 +304,19 @@ def write_rust(packs: list, total: int) -> None:
         "use caruspex_data::pids::PidCategory as C;",
         "use caruspex_i18n::Text;",
         "",
-        "pub static PACKS: &[PackRow] = &[",
+        "pub(crate) static PACKS: &[PackRow] = &[",
     ]
     for p in packs:
         lines.append(f"    PackRow {{ id: {rust(p['id'])}, title: Text::new({rust(p['title_de'])}, "
                      f"{rust(p['title_en'])}), category: C::{p['category']}, listen: "
                      f"{'true' if p['listen'] else 'false'}, session: 0x{p['session']:02X} }},"
                      f"  // {p['file']}")
-    lines += ["];", "", "pub static CARS: &[CarRow] = &["]
+    lines += ["];", "", "pub(crate) static CARS: &[CarRow] = &["]
     for index, p in enumerate(packs):
         for brand, model, a, z in p["matches"]:
             lines.append(f"    CarRow {{ pack: {index}, brand: {rust(brand)}, model: {rust(model)}, "
                          f"year_from: {a}, year_to: {z} }},")
-    lines += ["];", "", "pub static VALUES: &[ValueRow] = &["]
+    lines += ["];", "", "pub(crate) static VALUES: &[ValueRow] = &["]
     for index, p in enumerate(packs):
         lines.append(f"    // {p['id']}")
         for r in p["rows"]:

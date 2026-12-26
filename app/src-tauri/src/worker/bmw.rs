@@ -21,7 +21,7 @@ use crate::texts::{args, w};
 /// or "stored" itself from `present`.
 #[derive(Clone, Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct BmwFaultRow {
+pub(crate) struct BmwFaultRow {
     pub code: String,
     /// `None` when the unit does not say (DS2).
     pub present: Option<bool>,
@@ -31,7 +31,7 @@ pub struct BmwFaultRow {
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct BmwUnitRow {
+pub(crate) struct BmwUnitRow {
     pub address: i32,
     /// "ds2", "kwp2000", "bmw-fast": what the clear job gets back.
     pub protocol: String,

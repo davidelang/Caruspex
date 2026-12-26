@@ -7,7 +7,7 @@ use caruspex_i18n::{Language, language, set_language};
 
 static LOCK: Mutex<()> = Mutex::new(());
 
-pub struct LanguageGuard {
+pub(crate) struct LanguageGuard {
     _lock: MutexGuard<'static, ()>,
     before: Language,
 }
@@ -18,7 +18,7 @@ impl Drop for LanguageGuard {
     }
 }
 
-pub fn with(lang: Language) -> LanguageGuard {
+pub(crate) fn with(lang: Language) -> LanguageGuard {
     let lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let before = language();
     set_language(lang);
@@ -28,10 +28,10 @@ pub fn with(lang: Language) -> LanguageGuard {
     }
 }
 
-pub fn german() -> LanguageGuard {
+pub(crate) fn german() -> LanguageGuard {
     with(Language::German)
 }
 
-pub fn english() -> LanguageGuard {
+pub(crate) fn english() -> LanguageGuard {
     with(Language::English)
 }

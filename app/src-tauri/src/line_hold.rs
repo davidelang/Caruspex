@@ -6,7 +6,7 @@
 use std::sync::Mutex;
 
 #[derive(Default)]
-pub struct LineHold(Mutex<Held>);
+pub(crate) struct LineHold(Mutex<Held>);
 
 #[derive(Default)]
 struct Held {
@@ -15,7 +15,7 @@ struct Held {
 }
 
 impl LineHold {
-    pub fn set(&self, on: bool) {
+    pub(crate) fn set(&self, on: bool) {
         if let Ok(mut held) = self.0.lock() {
             held.on = on;
         }
@@ -23,7 +23,7 @@ impl LineHold {
 
     /// The lines to send now: none while they are held, else this one after
     /// those that waited, so the order stays.
-    pub fn add(&self, line: &str) -> Vec<String> {
+    pub(crate) fn add(&self, line: &str) -> Vec<String> {
         let Ok(mut held) = self.0.lock() else {
             return vec![line.to_string()];
         };
@@ -35,7 +35,7 @@ impl LineHold {
     }
 
     /// Ends the hold and hands out what waited.
-    pub fn release(&self) -> Vec<String> {
+    pub(crate) fn release(&self) -> Vec<String> {
         self.0.lock().map_or_else(
             |_| Vec::new(),
             |mut held| {

@@ -12,3 +12,6 @@ authors.workspace = true
 # nothing else, so it cannot reach a car even by mistake.
 [dependencies]
 caruspex-i18n.workspace = true
+
+[lints]
+workspace = true

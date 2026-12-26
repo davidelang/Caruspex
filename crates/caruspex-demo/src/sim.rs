@@ -165,7 +165,7 @@ impl Default for Sample {
 
 impl Sample {
     /// Fuel burned since ignition on.
-    pub fn litres_used(&self) -> f64 {
+    pub(crate) fn litres_used(&self) -> f64 {
         (FUEL_START - self.fuel_level) / 100.0 * TANK_LITRES
     }
 }

@@ -17,3 +17,6 @@ log.workspace = true
 [dev-dependencies]
 proptest.workspace = true
 caruspex-demo.workspace = true
+
+[lints]
+workspace = true

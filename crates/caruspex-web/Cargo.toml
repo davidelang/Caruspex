@@ -21,3 +21,6 @@ caruspex-data.workspace = true
 
 [[example]]
 name = "emu_server"
+
+[lints]
+workspace = true

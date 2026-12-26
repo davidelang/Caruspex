@@ -13,12 +13,12 @@ use super::fixed;
 use crate::out::{ljust, rjust, say};
 
 /// Values, title and import warnings for `custom`.
-pub type CustomValues = (Vec<CustomPid>, String, Vec<String>);
+pub(crate) type CustomValues = (Vec<CustomPid>, String, Vec<String>);
 
 /// The values for `custom`: a built-in pack or a Torque CSV file, with the
 /// title and the import warnings. Done before connecting, so a typo costs no
 /// adapter time. The error comes with the warnings collected so far.
-pub fn load_custom_pids(
+pub(crate) fn load_custom_pids(
     pack: &str,
     csv_path: &str,
     demo: bool,
@@ -71,7 +71,7 @@ pub fn load_custom_pids(
 /// car the pack is for, unless `ids` (from --ids) names that unit, and says
 /// the notice about it once. Returns the units and how many values they had.
 /// A CSV file names no car, it is read as it is.
-pub fn leave_out_alarm_values(
+pub(crate) fn leave_out_alarm_values(
     pids: &mut Vec<CustomPid>,
     pack: &str,
     ids: &[EcuDefinition],
@@ -94,7 +94,7 @@ pub fn leave_out_alarm_values(
 
 /// The query of `--pack obdb:QUERY` (or `--pack obdb` for all), None for any
 /// other pack name.
-pub fn obdb_query(pack: &str) -> Option<&str> {
+pub(crate) fn obdb_query(pack: &str) -> Option<&str> {
     if pack.eq_ignore_ascii_case("obdb") {
         return Some("");
     }
@@ -103,7 +103,7 @@ pub fn obdb_query(pack: &str) -> Option<&str> {
 
 /// Lists the OBDb packs whose make, model or years fit the query. 0 when
 /// something was found.
-pub fn list_obdb_packs(query: &str, as_json: bool) -> i32 {
+pub(crate) fn list_obdb_packs(query: &str, as_json: bool) -> i32 {
     let hits = obdb_search(query);
     let stats = obdb_stats();
     if as_json {
@@ -162,7 +162,7 @@ fn value_text(v: f64) -> String {
     if s == "-0" { "0".to_string() } else { s }
 }
 
-pub fn custom(
+pub(crate) fn custom(
     elm: &mut Elm327,
     pids: &[CustomPid],
     title: &str,

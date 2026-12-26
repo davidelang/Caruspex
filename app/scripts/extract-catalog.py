@@ -153,7 +153,7 @@ def brand_dtcs():
             current = m.group(1)
             tables[current] = []
             continue
-        if line.startswith("pub static FAMILIES"):
+        if line.startswith("pub(crate) static FAMILIES"):
             current = None
             continue
         m = rec_re.match(line)
@@ -240,7 +240,7 @@ def shapes(gens):
     for name, low, step, words in re.findall(
             r'^    \("([\w.]+)", Kind::(?:Number \{ low: (\S+), step: (\S+) \}|Word\(&(\[.*\])\))\),$', text, re.M):
         fields.append([name, ast.literal_eval(words)] if words else [name, float(low), float(step)])
-    data = text[text.index("pub static DATA"):]
+    data = text[text.index("pub(crate) static DATA"):]
     entries = re.findall(r"^    ([\d, ]+), // ", data, re.M)
     if len(entries) != len(gens) or not fields:
         sys.exit(f"shapes parse mismatch: {len(entries)} entries, {len(fields)} fields")

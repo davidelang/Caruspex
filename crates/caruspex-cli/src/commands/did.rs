@@ -13,7 +13,7 @@ use crate::out::{ljust, say};
 const DID_TIMEOUT_MS: u64 = 2000;
 
 /// "E54D,2540" -> identifiers.
-pub fn parse_dids(text: &str) -> Result<Vec<u16>, String> {
+pub(crate) fn parse_dids(text: &str) -> Result<Vec<u16>, String> {
     let mut out = Vec::new();
     for part in text.split(',') {
         let item = part.trim();
@@ -108,7 +108,7 @@ fn read_unit(uds: &mut Uds, unit: &EcuDefinition, dids: &[u16]) -> Result<Vec<Re
     Ok(out)
 }
 
-pub fn uds_did(
+pub(crate) fn uds_did(
     elm: &mut Elm327,
     units: &[EcuDefinition],
     dids: &[u16],

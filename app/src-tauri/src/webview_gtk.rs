@@ -35,7 +35,7 @@ fn pdf_settings(uri: &str) -> gtk::PrintSettings {
 
 /// Prints the page in `webview` to `path` as a PDF. The answer comes
 /// through `done` once WebKit is done with the job.
-pub fn print_to_pdf(webview: &WebviewWindow, path: &Path, done: Sender<Result<(), String>>) {
+pub(crate) fn print_to_pdf(webview: &WebviewWindow, path: &Path, done: Sender<Result<(), String>>) {
     let target: PathBuf = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
     let unreachable = done.clone();
     let result = webview.with_webview(move |platform| {
@@ -71,7 +71,7 @@ pub fn print_to_pdf(webview: &WebviewWindow, path: &Path, done: Sender<Result<()
 }
 
 /// Saves a PNG picture of what `webview` shows to `path`.
-pub fn capture_png(webview: &WebviewWindow, path: &Path, done: Sender<Result<(), String>>) {
+pub(crate) fn capture_png(webview: &WebviewWindow, path: &Path, done: Sender<Result<(), String>>) {
     let target: PathBuf = path.to_path_buf();
     let unreachable = done.clone();
     let result = webview.with_webview(move |platform| {

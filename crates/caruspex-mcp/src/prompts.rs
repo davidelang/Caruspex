@@ -4,7 +4,7 @@ use serde_json::{Map, Value, json};
 
 use crate::clean::from_car;
 
-pub fn list() -> Value {
+pub(crate) fn list() -> Value {
     json!([
         {
             "name": "check_my_car",
@@ -29,7 +29,7 @@ pub fn list() -> Value {
 }
 
 /// The messages of one prompt, or `Err` with the reason.
-pub fn get(name: &str, arguments: &Map<String, Value>) -> Result<Value, String> {
+pub(crate) fn get(name: &str, arguments: &Map<String, Value>) -> Result<Value, String> {
     let argument = |key: &str| {
         arguments
             .get(key)

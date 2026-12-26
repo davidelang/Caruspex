@@ -19,7 +19,7 @@ pub(crate) struct Series {
 
 impl Series {
     /// "Toyota Aqua NHP10", "Toyota Caldina / Corona".
-    pub fn name(&self) -> String {
+    pub(crate) fn name(&self) -> String {
         let model = self.model.replace('|', " / ");
         let brand = self.brand.replace('|', " / ");
         format!("{brand} {model} {}", self.generation)
@@ -28,7 +28,7 @@ impl Series {
     }
 
     /// What the catalog has of it.
-    pub fn generations(&self) -> impl Iterator<Item = &'static VehicleGeneration> + '_ {
+    pub(crate) fn generations(&self) -> impl Iterator<Item = &'static VehicleGeneration> + '_ {
         catalog::all().iter().filter(|g| {
             self.brand.split('|').any(|b| b == g.brand)
                 && self.model.split('|').any(|m| m == g.model)

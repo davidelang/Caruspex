@@ -41,7 +41,7 @@ fn json_number(json: &mut JsonWriter, key: &str, value: Option<f64>) {
     };
 }
 
-pub fn lifetime(elm: &mut Elm327, as_json: bool) -> i32 {
+pub(crate) fn lifetime(elm: &mut Elm327, as_json: bool) -> i32 {
     // With headers on the answers of several control units stay apart. An
     // adapter that refuses them still reads a car with one that answers.
     let _ = elm.set_headers(true);

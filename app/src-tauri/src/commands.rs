@@ -68,7 +68,7 @@ fn connect_job(
 
 /// "auto" follows the system language when Caruspex has it, English
 /// otherwise (Settings.cpp effectiveLanguage).
-pub fn effective_language(code: &str) -> String {
+pub(crate) fn effective_language(code: &str) -> String {
     if caruspex_i18n::languages().iter().any(|i| i.code == code) {
         return code.to_string();
     }
@@ -83,7 +83,7 @@ pub fn effective_language(code: &str) -> String {
     }
 }
 
-pub fn apply_language(code: &str) {
+pub(crate) fn apply_language(code: &str) {
     use caruspex_i18n::{Language, language_from_code, set_language};
     set_language(if code == "de" {
         Language::German
@@ -96,7 +96,7 @@ pub fn apply_language(code: &str) {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct AppInfo {
+pub(crate) struct AppInfo {
     version: String,
     has_ble: bool,
     /// iPhone and iPad: this build may use the OBDLink MX+.
@@ -106,7 +106,7 @@ pub struct AppInfo {
 }
 
 #[tauri::command]
-pub fn app_info(app: AppHandle, state: State<'_, AppState>) -> AppInfo {
+pub(crate) fn app_info(app: AppHandle, state: State<'_, AppState>) -> AppInfo {
     if !state.ready.swap(true, Ordering::SeqCst) {
         start_cli_tasks(&app, &state);
     }
@@ -137,7 +137,7 @@ pub fn app_info(app: AppHandle, state: State<'_, AppState>) -> AppInfo {
 }
 
 #[tauri::command]
-pub fn set_language(code: String) {
+pub(crate) fn set_language(code: String) {
     apply_language(&code);
 }
 
@@ -145,7 +145,7 @@ pub fn set_language(code: String) {
 /// way the zoom of a browser does it, so charts and the X-ray view keep
 /// their mouse positions.
 #[tauri::command]
-pub fn set_zoom(app: AppHandle, scale: f64) -> Result<()> {
+pub(crate) fn set_zoom(app: AppHandle, scale: f64) -> Result<()> {
     let scale = if scale.is_finite() {
         scale.clamp(0.8, 1.6)
     } else {
@@ -161,7 +161,7 @@ pub fn set_zoom(app: AppHandle, scale: f64) -> Result<()> {
 /// app: `appearance` is the setting (auto, light, dark), `light` what came
 /// out of it, `color` that of the title bar. Does nothing on a desktop.
 #[tauri::command]
-pub async fn set_system_bars(appearance: String, light: bool, color: String) {
+pub(crate) async fn set_system_bars(appearance: String, light: bool, color: String) {
     #[cfg(target_os = "android")]
     let _ = tauri::async_runtime::spawn_blocking(move || {
         crate::android::set_system_bars(light, &color)
@@ -180,7 +180,7 @@ pub async fn set_system_bars(appearance: String, light: bool, color: String) {
 /// text only gets the speech output ready. The other systems speak from the
 /// page.
 #[tauri::command]
-pub async fn speak(language: String, text: String) -> bool {
+pub(crate) async fn speak(language: String, text: String) -> bool {
     #[cfg(target_os = "android")]
     let spoken =
         tauri::async_runtime::spawn_blocking(move || crate::android::speak(&language, &text))
@@ -196,13 +196,13 @@ pub async fn speak(language: String, text: String) -> bool {
 
 /// Android: silence, and the speech output is given back.
 #[tauri::command]
-pub async fn stop_speaking() {
+pub(crate) async fn stop_speaking() {
     #[cfg(target_os = "android")]
     let _ = tauri::async_runtime::spawn_blocking(crate::android::stop_speaking).await;
 }
 
 #[tauri::command]
-pub async fn check_for_update(state: State<'_, AppState>) -> Result<Value> {
+pub(crate) async fn check_for_update(state: State<'_, AppState>) -> Result<Value> {
     let allowed = state
         .settings
         .lock()
@@ -239,7 +239,7 @@ pub async fn check_for_update(state: State<'_, AppState>) -> Result<Value> {
 /// version starts) or "page" (this copy cannot be replaced, the download
 /// is open in the browser). Progress comes as update_progress events.
 #[tauri::command]
-pub async fn install_update(app: AppHandle, state: State<'_, AppState>) -> Result<String> {
+pub(crate) async fn install_update(app: AppHandle, state: State<'_, AppState>) -> Result<String> {
     let found = state
         .update
         .lock()
@@ -304,7 +304,7 @@ pub async fn install_update(app: AppHandle, state: State<'_, AppState>) -> Resul
 }
 
 #[tauri::command]
-pub fn open_url(app: AppHandle, url: String) -> Result<()> {
+pub(crate) fn open_url(app: AppHandle, url: String) -> Result<()> {
     if !(url.starts_with("https://") || url.starts_with("http://") || url.starts_with("mailto:")) {
         return Err(url);
     }
@@ -316,7 +316,7 @@ pub fn open_url(app: AppHandle, url: String) -> Result<()> {
 /// The page of the system settings for pairing an adapter or joining its
 /// Wi-Fi. Only these fixed addresses, never one from the interface.
 #[tauri::command]
-pub fn open_system_settings(app: AppHandle, page: String) -> Result<()> {
+pub(crate) fn open_system_settings(app: AppHandle, page: String) -> Result<()> {
     let address = settings_page(&page).ok_or(page)?;
     app.opener()
         .open_url(address, None::<&str>)
@@ -344,12 +344,12 @@ fn settings_page(page: &str) -> Option<&'static str> {
 // --- Settings ----------------------------------------------------------------------------
 
 #[tauri::command]
-pub fn load_settings(state: State<'_, AppState>) -> AppSettings {
+pub(crate) fn load_settings(state: State<'_, AppState>) -> AppSettings {
     state.settings.lock().map(|s| s.clone()).unwrap_or_default()
 }
 
 #[tauri::command]
-pub fn save_settings(
+pub(crate) fn save_settings(
     app: AppHandle,
     state: State<'_, AppState>,
     values: AppSettings,
@@ -368,7 +368,7 @@ pub fn save_settings(
 }
 
 #[tauri::command]
-pub fn open_config_location(app: AppHandle, state: State<'_, AppState>) -> Result<()> {
+pub(crate) fn open_config_location(app: AppHandle, state: State<'_, AppState>) -> Result<()> {
     let path = settings::settings_path(&state.config_dir);
     if path.exists() {
         app.opener()
@@ -385,12 +385,12 @@ pub fn open_config_location(app: AppHandle, state: State<'_, AppState>) -> Resul
 /// (log_line) are written on their way out, so the interface only sends the
 /// ones it makes; in Qt all of them went through MainWindow::appendLog.
 #[tauri::command]
-pub fn write_log(state: State<'_, AppState>, line: String) {
+pub(crate) fn write_log(state: State<'_, AppState>, line: String) {
     crate::write_log_line(&state.log_file, &line);
 }
 
 /// Opens, switches or closes the log file (MainWindow::applySettings).
-pub fn open_log_file(app: &AppHandle, values: &AppSettings) {
+pub(crate) fn open_log_file(app: &AppHandle, values: &AppSettings) {
     let state = app.state::<AppState>();
     let Ok(mut slot) = state.log_file.lock() else {
         return;
@@ -430,7 +430,7 @@ pub fn open_log_file(app: &AppHandle, values: &AppSettings) {
 // --- Files -----------------------------------------------------------------------------------
 
 #[derive(Deserialize)]
-pub struct FileFilter {
+pub(crate) struct FileFilter {
     name: String,
     extensions: Vec<String>,
 }
@@ -628,7 +628,7 @@ fn finish_save(path: &Path) -> Result<String> {
 }
 
 #[tauri::command]
-pub async fn save_text_file(
+pub(crate) async fn save_text_file(
     app: AppHandle,
     title: String,
     suggested_name: String,
@@ -643,7 +643,7 @@ pub async fn save_text_file(
 }
 
 #[tauri::command]
-pub async fn save_pdf(
+pub(crate) async fn save_pdf(
     app: AppHandle,
     title: String,
     suggested_name: String,
@@ -686,7 +686,7 @@ fn report_path_authorized(cli_report: Option<&str>, path: &str) -> bool {
 /// Writes the report without asking (--report): PDF, or HTML when the path
 /// ends in .html or .htm. During a --report run the program ends afterwards.
 #[tauri::command]
-pub async fn write_report(
+pub(crate) async fn write_report(
     app: AppHandle,
     state: State<'_, AppState>,
     path: String,
@@ -720,13 +720,13 @@ pub async fn write_report(
 }
 
 #[derive(Serialize)]
-pub struct OpenedTextFile {
+pub(crate) struct OpenedTextFile {
     path: String,
     content: String,
 }
 
 #[tauri::command]
-pub async fn open_text_file(
+pub(crate) async fn open_text_file(
     app: AppHandle,
     title: String,
     filters: Vec<FileFilter>,
@@ -742,7 +742,7 @@ pub async fn open_text_file(
 }
 
 #[tauri::command]
-pub async fn pick_save_path(
+pub(crate) async fn pick_save_path(
     app: AppHandle,
     title: String,
     suggested_name: String,
@@ -765,7 +765,7 @@ pub async fn pick_save_path(
 }
 
 #[tauri::command]
-pub async fn pick_open_path(
+pub(crate) async fn pick_open_path(
     app: AppHandle,
     title: String,
     filters: Vec<FileFilter>,
@@ -777,7 +777,7 @@ pub async fn pick_open_path(
 /// .gltf with the buffers and pictures it names next to it). Only these file
 /// types, and not more than a large model needs.
 #[tauri::command]
-pub async fn read_model_file(path: String) -> Result<tauri::ipc::Response> {
+pub(crate) async fn read_model_file(path: String) -> Result<tauri::ipc::Response> {
     const TYPES: [&str; 8] = ["glb", "gltf", "bin", "png", "jpg", "jpeg", "webp", "ktx2"];
     const LIMIT: u64 = 512 * 1024 * 1024;
     let path = PathBuf::from(path);
@@ -803,44 +803,44 @@ pub async fn read_model_file(path: String) -> Result<tauri::ipc::Response> {
 // --- Garage ----------------------------------------------------------------------------------
 
 #[tauri::command]
-pub fn garage_load(state: State<'_, AppState>) -> Result<Vec<GarageCar>> {
+pub(crate) fn garage_load(state: State<'_, AppState>) -> Result<Vec<GarageCar>> {
     garage::load(&state.garage_path)
 }
 
 #[tauri::command]
-pub fn garage_save(state: State<'_, AppState>, cars: Vec<GarageCar>) -> Result<()> {
+pub(crate) fn garage_save(state: State<'_, AppState>, cars: Vec<GarageCar>) -> Result<()> {
     garage::save(&state.garage_path, &cars)
 }
 
 /// The copy of a garage that was damaged when it was loaded, until the user
 /// has read about it.
 #[tauri::command]
-pub fn garage_damaged(state: State<'_, AppState>) -> Option<String> {
+pub(crate) fn garage_damaged(state: State<'_, AppState>) -> Option<String> {
     garage::damaged_notice(&state.garage_path).map(|p| p.display().to_string())
 }
 
 #[tauri::command]
-pub fn garage_damaged_seen(state: State<'_, AppState>) -> Result<()> {
+pub(crate) fn garage_damaged_seen(state: State<'_, AppState>) -> Result<()> {
     garage::damaged_seen(&state.garage_path)
 }
 
 /// The same for the settings: the copy of a file that was damaged and
 /// replaced by the defaults.
 #[tauri::command]
-pub fn settings_damaged(state: State<'_, AppState>) -> Option<String> {
+pub(crate) fn settings_damaged(state: State<'_, AppState>) -> Option<String> {
     let path = crate::settings::settings_path(&state.config_dir);
     garage::damaged_notice(&path).map(|p| p.display().to_string())
 }
 
 #[tauri::command]
-pub fn settings_damaged_seen(state: State<'_, AppState>) -> Result<()> {
+pub(crate) fn settings_damaged_seen(state: State<'_, AppState>) -> Result<()> {
     garage::damaged_seen(&crate::settings::settings_path(&state.config_dir))
 }
 
 /// Whether an AI may read along (share.rs), and its last calls. `null` on a
 /// phone, where no AI program could ask.
 #[tauri::command]
-pub fn ai_state(state: State<'_, AppState>) -> Value {
+pub(crate) fn ai_state(state: State<'_, AppState>) -> Value {
     #[cfg(desktop)]
     return json!(state.share.state());
     #[cfg(mobile)]
@@ -853,7 +853,7 @@ pub fn ai_state(state: State<'_, AppState>) -> Value {
 /// Never blocks for long, but the door is a file or a pipe: off the window's
 /// own thread.
 #[tauri::command(async)]
-pub fn ai_switch(state: State<'_, AppState>, on: bool) -> Result<Value> {
+pub(crate) fn ai_switch(state: State<'_, AppState>, on: bool) -> Result<Value> {
     #[cfg(desktop)]
     if on {
         state
@@ -871,7 +871,7 @@ pub fn ai_switch(state: State<'_, AppState>, on: bool) -> Result<Value> {
 /// that would not go. The interface has closed the connection, stops saving
 /// before it asks, and loads itself anew afterwards.
 #[tauri::command]
-pub fn delete_all_data(app: AppHandle, state: State<'_, AppState>) -> Result<Vec<String>> {
+pub(crate) fn delete_all_data(app: AppHandle, state: State<'_, AppState>) -> Result<Vec<String>> {
     #[cfg(target_os = "android")]
     let cache = app.path().app_cache_dir().ok().map(|dir| dir.join("files"));
     #[cfg(not(target_os = "android"))]
@@ -917,29 +917,29 @@ pub fn delete_all_data(app: AppHandle, state: State<'_, AppState>) -> Result<Vec
 // may be written is the fixed list of the driver (caruspex_link::writes).
 
 #[tauri::command]
-pub fn write_state(state: State<'_, AppState>) {
+pub(crate) fn write_state(state: State<'_, AppState>) {
     job(&state, Job::WriteState);
 }
 
 /// The demo car with the engine switched off, or driving again.
 #[tauri::command]
-pub fn write_demo_engine(state: State<'_, AppState>, off: bool) {
+pub(crate) fn write_demo_engine(state: State<'_, AppState>, off: bool) {
     job(&state, Job::WriteDemoEngine(off));
 }
 
 #[tauri::command]
-pub fn write_prepare(state: State<'_, AppState>, operation: String) {
+pub(crate) fn write_prepare(state: State<'_, AppState>, operation: String) {
     job(&state, Job::WritePrepare(operation));
 }
 
 #[tauri::command]
-pub fn write_undo(state: State<'_, AppState>, record: u64) {
+pub(crate) fn write_undo(state: State<'_, AppState>, record: u64) {
     job(&state, Job::WriteUndo(record));
 }
 
 /// The user said yes to the preview with this number.
 #[tauri::command]
-pub fn write_confirm(state: State<'_, AppState>, preview: u32) {
+pub(crate) fn write_confirm(state: State<'_, AppState>, preview: u32) {
     job(&state, Job::WriteConfirm(preview));
 }
 
@@ -947,7 +947,7 @@ pub fn write_confirm(state: State<'_, AppState>, preview: u32) {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct SerialPortInfo {
+pub(crate) struct SerialPortInfo {
     device: String,
     description: String,
     likely_adapter: bool,
@@ -955,7 +955,7 @@ pub struct SerialPortInfo {
 }
 
 #[tauri::command]
-pub async fn list_serial_ports() -> Result<Vec<SerialPortInfo>> {
+pub(crate) async fn list_serial_ports() -> Result<Vec<SerialPortInfo>> {
     #[cfg(target_os = "android")]
     use crate::android::enumerate_ports;
     #[cfg(not(target_os = "android"))]
@@ -976,7 +976,7 @@ pub async fn list_serial_ports() -> Result<Vec<SerialPortInfo>> {
 }
 
 #[derive(Serialize)]
-pub struct J2534DeviceRow {
+pub(crate) struct J2534DeviceRow {
     name: String,
     vendor: String,
     library: String,
@@ -990,7 +990,7 @@ pub struct J2534DeviceRow {
 // recording of 30 minutes takes 0.35 to 0.7 s to share), while the window
 // would not even repaint.
 #[tauri::command]
-pub async fn list_j2534_devices() -> Result<Vec<J2534DeviceRow>> {
+pub(crate) async fn list_j2534_devices() -> Result<Vec<J2534DeviceRow>> {
     tauri::async_runtime::spawn_blocking(|| {
         caruspex_net::j2534_devices()
             .into_iter()
@@ -1008,19 +1008,19 @@ pub async fn list_j2534_devices() -> Result<Vec<J2534DeviceRow>> {
 }
 
 #[tauri::command]
-pub fn list_socketcan_interfaces() -> Vec<String> {
+pub(crate) fn list_socketcan_interfaces() -> Vec<String> {
     caruspex_net::socket_can_interfaces()
 }
 
 #[derive(Serialize)]
-pub struct VendorCanRow {
+pub(crate) struct VendorCanRow {
     label: String,
     spec: String,
 }
 
 /// The channels of PEAK PCAN-Basic and Kvaser CANlib, when installed.
 #[tauri::command]
-pub async fn list_can_vendor_channels() -> Result<Vec<VendorCanRow>> {
+pub(crate) async fn list_can_vendor_channels() -> Result<Vec<VendorCanRow>> {
     tauri::async_runtime::spawn_blocking(|| {
         caruspex_net::can_vendor_channels()
             .into_iter()
@@ -1035,7 +1035,7 @@ pub async fn list_can_vendor_channels() -> Result<Vec<VendorCanRow>> {
 }
 
 #[tauri::command]
-pub fn open_serial(
+pub(crate) fn open_serial(
     state: State<'_, AppState>,
     device: String,
     baud: i32,
@@ -1057,7 +1057,7 @@ pub fn open_serial(
 }
 
 #[tauri::command]
-pub fn open_tcp(
+pub(crate) fn open_tcp(
     state: State<'_, AppState>,
     host: String,
     port: i32,
@@ -1079,13 +1079,13 @@ pub fn open_tcp(
 }
 
 #[tauri::command]
-pub fn open_demo(state: State<'_, AppState>, protocol_order: String, truck: Option<u32>) {
+pub(crate) fn open_demo(state: State<'_, AppState>, protocol_order: String, truck: Option<u32>) {
     let _ = protocol_order;
     connect_job(&state, None, truck, "", Job::OpenDemo);
 }
 
 #[tauri::command]
-pub fn open_enet(
+pub(crate) fn open_enet(
     state: State<'_, AppState>,
     host: String,
     protocol_order: String,
@@ -1096,7 +1096,7 @@ pub fn open_enet(
 }
 
 #[tauri::command]
-pub fn open_can(
+pub(crate) fn open_can(
     state: State<'_, AppState>,
     spec: String,
     protocol_order: String,
@@ -1113,7 +1113,7 @@ pub fn open_can(
 }
 
 #[tauri::command]
-pub fn scan_ble(state: State<'_, AppState>, milliseconds: i32) {
+pub(crate) fn scan_ble(state: State<'_, AppState>, milliseconds: i32) {
     job(&state, Job::ScanBle { milliseconds });
 }
 
@@ -1122,7 +1122,7 @@ pub fn scan_ble(state: State<'_, AppState>, milliseconds: i32) {
 /// to ask.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct BluetoothAccess {
+pub(crate) struct BluetoothAccess {
     pub available: bool,
     pub needs_permission: bool,
     pub granted: bool,
@@ -1150,7 +1150,7 @@ impl Default for BluetoothAccess {
 }
 
 #[tauri::command]
-pub async fn bluetooth_access() -> Result<BluetoothAccess> {
+pub(crate) async fn bluetooth_access() -> Result<BluetoothAccess> {
     #[cfg(target_os = "android")]
     return tauri::async_runtime::spawn_blocking(crate::android::bluetooth_access)
         .await
@@ -1162,7 +1162,7 @@ pub async fn bluetooth_access() -> Result<BluetoothAccess> {
 /// Shows the system question for Bluetooth (Android 12 and newer), or up
 /// to Android 11 the one for the location the Bluetooth LE search needs.
 #[tauri::command]
-pub async fn request_bluetooth_access() -> Result<BluetoothAccess> {
+pub(crate) async fn request_bluetooth_access() -> Result<BluetoothAccess> {
     #[cfg(target_os = "android")]
     return tauri::async_runtime::spawn_blocking(crate::android::request_bluetooth_access)
         .await
@@ -1174,7 +1174,7 @@ pub async fn request_bluetooth_access() -> Result<BluetoothAccess> {
 /// Android: the page of this app in the settings, where a permission that
 /// was refused for good can still be given.
 #[tauri::command]
-pub async fn open_app_settings() -> Result<()> {
+pub(crate) async fn open_app_settings() -> Result<()> {
     #[cfg(target_os = "android")]
     return tauri::async_runtime::spawn_blocking(crate::android::open_app_settings)
         .await
@@ -1184,7 +1184,7 @@ pub async fn open_app_settings() -> Result<()> {
 }
 
 #[tauri::command]
-pub fn open_ble(
+pub(crate) fn open_ble(
     state: State<'_, AppState>,
     id: String,
     name: String,
@@ -1208,7 +1208,7 @@ pub fn open_ble(
 }
 
 #[tauri::command]
-pub fn open_replay(
+pub(crate) fn open_replay(
     state: State<'_, AppState>,
     path: String,
     real_time: bool,
@@ -1226,24 +1226,24 @@ pub fn open_replay(
 }
 
 #[tauri::command]
-pub fn close_adapter(state: State<'_, AppState>) {
+pub(crate) fn close_adapter(state: State<'_, AppState>) {
     state.worker.close();
 }
 
 /// The app came to the screen or went into the background: in the
 /// background no new connection is looked for (worker/reconnect.rs).
 #[tauri::command]
-pub fn set_foreground(state: State<'_, AppState>, foreground: bool) {
+pub(crate) fn set_foreground(state: State<'_, AppState>, foreground: bool) {
     job(&state, Job::SetForeground(foreground));
 }
 
 #[tauri::command]
-pub fn start_recording(state: State<'_, AppState>, path: String) {
+pub(crate) fn start_recording(state: State<'_, AppState>, path: String) {
     job(&state, Job::StartRecording(path));
 }
 
 #[tauri::command]
-pub fn stop_recording(state: State<'_, AppState>) {
+pub(crate) fn stop_recording(state: State<'_, AppState>) {
     job(&state, Job::StopRecording);
 }
 
@@ -1253,7 +1253,7 @@ pub fn stop_recording(state: State<'_, AppState>) {
 /// are found anyway. Nothing is written or sent: the interface shows the
 /// preview and saves the file only when asked.
 #[tauri::command]
-pub async fn share_recording(path: String, vin: String) -> Result<Value> {
+pub(crate) async fn share_recording(path: String, vin: String) -> Result<Value> {
     tauri::async_runtime::spawn_blocking(move || {
         let recording = caruspex_record::load_recording(&path)?;
         let shared = caruspex_record::share_recording(&recording, &[vin.as_str()]);
@@ -1267,7 +1267,9 @@ pub async fn share_recording(path: String, vin: String) -> Result<Value> {
 /// for a screenshot or a report show none, unless they bring their own
 /// folder (CARUSPEX_CRASH_DIR).
 #[tauri::command]
-pub fn crash_report_pending(state: State<'_, AppState>) -> Option<crate::crash::CrashReport> {
+pub(crate) fn crash_report_pending(
+    state: State<'_, AppState>,
+) -> Option<crate::crash::CrashReport> {
     let automated = state.cli.shot.is_some() || state.cli.report.is_some();
     if automated && std::env::var_os("CARUSPEX_CRASH_DIR").is_none() {
         return None;
@@ -1278,12 +1280,12 @@ pub fn crash_report_pending(state: State<'_, AppState>) -> Option<crate::crash::
 /// The user decided about a report: it stays on the computer but is not
 /// offered again.
 #[tauri::command]
-pub fn crash_report_done(path: String) -> Result<()> {
+pub(crate) fn crash_report_done(path: String) -> Result<()> {
     let dir = crate::crash::dir().ok_or("no report folder")?;
     crate::crash::mark_seen(dir, &path)
 }
 
-pub fn share_json(shared: &caruspex_record::SharedRecording) -> Value {
+pub(crate) fn share_json(shared: &caruspex_record::SharedRecording) -> Value {
     let p = &shared.preview;
     json!({
         "file": String::from_utf8_lossy(&shared.file),
@@ -1307,22 +1309,22 @@ pub fn share_json(shared: &caruspex_record::SharedRecording) -> Value {
 // --- Reading -----------------------------------------------------------------------------------
 
 #[tauri::command]
-pub fn read_faults(state: State<'_, AppState>) {
+pub(crate) fn read_faults(state: State<'_, AppState>) {
     job(&state, Job::ReadFaults);
 }
 
 #[tauri::command]
-pub fn clear_faults(state: State<'_, AppState>) {
+pub(crate) fn clear_faults(state: State<'_, AppState>) {
     job(&state, Job::ClearFaults);
 }
 
 #[tauri::command]
-pub fn read_details(state: State<'_, AppState>) {
+pub(crate) fn read_details(state: State<'_, AppState>) {
     job(&state, Job::ReadDetails);
 }
 
 #[tauri::command]
-pub fn start_live(
+pub(crate) fn start_live(
     state: State<'_, AppState>,
     pids: Vec<i32>,
     timing: Option<bool>,
@@ -1342,7 +1344,7 @@ pub fn start_live(
 }
 
 #[tauri::command]
-pub fn stop_live(state: State<'_, AppState>, run: Option<u32>) {
+pub(crate) fn stop_live(state: State<'_, AppState>, run: Option<u32>) {
     if let Some(run) = run {
         job(&state, Job::LiveRun(run));
     }
@@ -1350,40 +1352,40 @@ pub fn stop_live(state: State<'_, AppState>, run: Option<u32>) {
 }
 
 #[tauri::command]
-pub fn send_raw(state: State<'_, AppState>, command: String) {
+pub(crate) fn send_raw(state: State<'_, AppState>, command: String) {
     job(&state, Job::SendRaw(command));
 }
 
 #[tauri::command]
-pub fn read_monitors(state: State<'_, AppState>) {
+pub(crate) fn read_monitors(state: State<'_, AppState>) {
     job(&state, Job::ReadMonitors);
 }
 
 #[tauri::command]
-pub fn read_lifetime(state: State<'_, AppState>) {
+pub(crate) fn read_lifetime(state: State<'_, AppState>) {
     job(&state, Job::ReadLifetime);
 }
 
 #[tauri::command]
-pub fn check_repairs(state: State<'_, AppState>, codes: Vec<String>) {
+pub(crate) fn check_repairs(state: State<'_, AppState>, codes: Vec<String>) {
     job(&state, Job::CheckRepairs(codes));
 }
 
 #[tauri::command]
-pub fn run_health_check(state: State<'_, AppState>, seconds: i32) {
+pub(crate) fn run_health_check(state: State<'_, AppState>, seconds: i32) {
     job(&state, Job::HealthCheck(seconds));
 }
 
 /// Which of the models its VIN fits the connected car is, as the owner said.
 #[tauri::command]
-pub fn picked_model(state: State<'_, AppState>, vin: String, model: String) {
+pub(crate) fn picked_model(state: State<'_, AppState>, vin: String, model: String) {
     job(&state, Job::PickedModel { vin, model });
 }
 
 /// Hands the saved Garage fingerprints and dedicated adapter bindings to the
 /// worker so connect-time vehicle identification can run FLOW end-to-end.
 #[tauri::command]
-pub fn garage_snapshot(
+pub(crate) fn garage_snapshot(
     state: State<'_, AppState>,
     cars: Vec<crate::worker::identify::GarageSnapshotCar>,
 ) {
@@ -1392,60 +1394,60 @@ pub fn garage_snapshot(
 
 /// The used car check; `papers_vin` is the VIN from the papers, may be empty.
 #[tauri::command]
-pub fn run_used_car_check(state: State<'_, AppState>, papers_vin: String) {
+pub(crate) fn run_used_car_check(state: State<'_, AppState>, papers_vin: String) {
     job(&state, Job::UsedCarCheck(papers_vin));
 }
 
 #[tauri::command]
-pub fn probe_adapter(state: State<'_, AppState>) {
+pub(crate) fn probe_adapter(state: State<'_, AppState>) {
     job(&state, Job::ProbeAdapter);
 }
 
 #[tauri::command]
-pub fn bruteforce_clear(state: State<'_, AppState>, attempts: i32) {
+pub(crate) fn bruteforce_clear(state: State<'_, AppState>, attempts: i32) {
     job(&state, Job::BruteForceClear(attempts));
 }
 
 #[tauri::command]
-pub fn cancel_scan(state: State<'_, AppState>) {
+pub(crate) fn cancel_scan(state: State<'_, AppState>) {
     state.worker.cancel_scan();
 }
 
 #[tauri::command]
-pub fn start_voltage_poll(state: State<'_, AppState>, interval_ms: i32) {
+pub(crate) fn start_voltage_poll(state: State<'_, AppState>, interval_ms: i32) {
     job(&state, Job::StartVoltagePoll(interval_ms));
 }
 
 #[tauri::command]
-pub fn stop_voltage_poll(state: State<'_, AppState>) {
+pub(crate) fn stop_voltage_poll(state: State<'_, AppState>) {
     job(&state, Job::StopVoltagePoll);
 }
 
 // --- Manufacturer and user values ------------------------------------------------------------
 
 #[tauri::command]
-pub fn read_custom(state: State<'_, AppState>, keys: Vec<i32>) {
+pub(crate) fn read_custom(state: State<'_, AppState>, keys: Vec<i32>) {
     job(&state, Job::ReadCustom(keys));
 }
 
 /// Every value known for the car, one control unit after the other.
 #[tauri::command]
-pub fn read_car_values(state: State<'_, AppState>, keys: Vec<i32>) {
+pub(crate) fn read_car_values(state: State<'_, AppState>, keys: Vec<i32>) {
     job(&state, Job::ReadCarValues(keys));
 }
 
 #[tauri::command]
-pub fn start_custom_poll(state: State<'_, AppState>, keys: Vec<i32>) {
+pub(crate) fn start_custom_poll(state: State<'_, AppState>, keys: Vec<i32>) {
     job(&state, Job::StartCustomPoll(keys));
 }
 
 #[tauri::command]
-pub fn import_custom_csv(state: State<'_, AppState>, path: String) {
+pub(crate) fn import_custom_csv(state: State<'_, AppState>, path: String) {
     job(&state, Job::ImportCustomCsv(path));
 }
 
 #[tauri::command]
-pub fn user_custom_pids(state: State<'_, AppState>) -> Vec<crate::rows::CustomRow> {
+pub(crate) fn user_custom_pids(state: State<'_, AppState>) -> Vec<crate::rows::CustomRow> {
     state
         .user_pids
         .lock()
@@ -1454,7 +1456,7 @@ pub fn user_custom_pids(state: State<'_, AppState>) -> Vec<crate::rows::CustomRo
 }
 
 #[tauri::command]
-pub fn remove_custom_pid(state: State<'_, AppState>, key: i32) -> Result<bool> {
+pub(crate) fn remove_custom_pid(state: State<'_, AppState>, key: i32) -> Result<bool> {
     let mut list = state
         .user_pids
         .lock()
@@ -1467,7 +1469,7 @@ pub fn remove_custom_pid(state: State<'_, AppState>, key: i32) -> Result<bool> {
 }
 
 #[tauri::command]
-pub fn clear_custom_pids(state: State<'_, AppState>) -> Result<()> {
+pub(crate) fn clear_custom_pids(state: State<'_, AppState>) -> Result<()> {
     let mut list = state
         .user_pids
         .lock()
@@ -1479,21 +1481,21 @@ pub fn clear_custom_pids(state: State<'_, AppState>) -> Result<()> {
 // --- Measuring -------------------------------------------------------------------------------
 
 #[tauri::command]
-pub fn trip_reset(state: State<'_, AppState>, config: TripConfigArg) {
+pub(crate) fn trip_reset(state: State<'_, AppState>, config: TripConfigArg) {
     if let Ok(mut trip) = state.trip.lock() {
         trip.reset(&config);
     }
 }
 
 #[tauri::command]
-pub fn trip_start(state: State<'_, AppState>) {
+pub(crate) fn trip_start(state: State<'_, AppState>) {
     if let Ok(mut trip) = state.trip.lock() {
         trip.start();
     }
 }
 
 #[tauri::command]
-pub fn trip_stop(state: State<'_, AppState>) -> Value {
+pub(crate) fn trip_stop(state: State<'_, AppState>) -> Value {
     state
         .trip
         .lock()
@@ -1502,7 +1504,7 @@ pub fn trip_stop(state: State<'_, AppState>) -> Value {
 }
 
 #[tauri::command]
-pub fn trip_summary(state: State<'_, AppState>) -> Value {
+pub(crate) fn trip_summary(state: State<'_, AppState>) -> Value {
     state
         .trip
         .lock()
@@ -1511,43 +1513,43 @@ pub fn trip_summary(state: State<'_, AppState>) -> Value {
 }
 
 #[tauri::command]
-pub fn analyze_performance(samples: Vec<SpeedSampleArg>) -> Value {
+pub(crate) fn analyze_performance(samples: Vec<SpeedSampleArg>) -> Value {
     measure::analyze_performance(&samples)
 }
 
 #[tauri::command]
-pub fn evaluate_battery(input: BatteryInputArg) -> Value {
+pub(crate) fn evaluate_battery(input: BatteryInputArg) -> Value {
     measure::evaluate_battery(&input)
 }
 
 #[tauri::command]
-pub fn battery_test_steps() -> Value {
+pub(crate) fn battery_test_steps() -> Value {
     measure::battery_test_steps()
 }
 
 // --- Tuning simulator (computes only, never reaches the car) ----------------------------
 
 #[tauri::command]
-pub fn tune_simulate(input: TuneInputArg) -> Value {
+pub(crate) fn tune_simulate(input: TuneInputArg) -> Value {
     tune::simulate_json(&input)
 }
 
 // Async: a long recording takes a moment to read, and a plain command would
 // hold the window while it does.
 #[tauri::command]
-pub async fn tune_compare_log(path: String, input: TuneInputArg) -> Result<Value> {
+pub(crate) async fn tune_compare_log(path: String, input: TuneInputArg) -> Result<Value> {
     tune::compare_json(&path, &input)
 }
 
 #[tauri::command]
-pub fn tune_compare_example(input: TuneInputArg) -> Value {
+pub(crate) fn tune_compare_example(input: TuneInputArg) -> Value {
     tune::compare_example_json(&input)
 }
 
 // --- Two saved drives (files only, never reaches the car) ----------------------------
 
 #[tauri::command]
-pub async fn compare_drives(a: String, b: String, axis: String) -> Result<Value> {
+pub(crate) async fn compare_drives(a: String, b: String, axis: String) -> Result<Value> {
     tauri::async_runtime::spawn_blocking(move || compare::compare_json(&a, &b, &axis))
         .await
         .map_err(|e| e.to_string())?
@@ -1555,7 +1557,7 @@ pub async fn compare_drives(a: String, b: String, axis: String) -> Result<Value>
 
 /// One saved drive over time, all of it or the part between two times.
 #[tauri::command]
-pub async fn view_drive(file: String, from: Option<f64>, to: Option<f64>) -> Result<Value> {
+pub(crate) async fn view_drive(file: String, from: Option<f64>, to: Option<f64>) -> Result<Value> {
     tauri::async_runtime::spawn_blocking(move || compare::view_json(&file, from, to))
         .await
         .map_err(|e| e.to_string())?
@@ -1564,29 +1566,29 @@ pub async fn view_drive(file: String, from: Option<f64>, to: Option<f64>) -> Res
 // --- UDS ---------------------------------------------------------------------------------------
 
 #[tauri::command]
-pub fn ecu_families() -> Value {
+pub(crate) fn ecu_families() -> Value {
     knowledge::ecu_families()
 }
 
 #[tauri::command]
-pub fn scan_uds(state: State<'_, AppState>, family: String) {
+pub(crate) fn scan_uds(state: State<'_, AppState>, family: String) {
     job(&state, Job::ScanUds(family));
 }
 
 /// Asks one unit the last scan left out because of the alarm.
 #[tauri::command]
-pub fn ask_left_out_unit(state: State<'_, AppState>, request: u32) {
+pub(crate) fn ask_left_out_unit(state: State<'_, AppState>, request: u32) {
     job(&state, Job::AskLeftOutUnit(request));
 }
 
 /// What to say once before a car of this brand is read, empty for most.
 #[tauri::command]
-pub fn alarm_notice(brand: String) -> String {
+pub(crate) fn alarm_notice(brand: String) -> String {
     knowledge::alarm_notice(&brand)
 }
 
 #[tauri::command]
-pub fn clear_uds_ecu(
+pub(crate) fn clear_uds_ecu(
     state: State<'_, AppState>,
     request: u32,
     response: u32,
@@ -1607,7 +1609,7 @@ pub fn clear_uds_ecu(
 // --- K-line ----------------------------------------------------------------------------------
 
 #[tauri::command]
-pub fn open_kkl(state: State<'_, AppState>, device: String, ecu_address: i32) {
+pub(crate) fn open_kkl(state: State<'_, AppState>, device: String, ecu_address: i32) {
     job(
         &state,
         Job::OpenKkl {
@@ -1618,27 +1620,27 @@ pub fn open_kkl(state: State<'_, AppState>, device: String, ecu_address: i32) {
 }
 
 #[tauri::command]
-pub fn close_kkl(state: State<'_, AppState>) {
+pub(crate) fn close_kkl(state: State<'_, AppState>) {
     job(&state, Job::CloseKkl);
 }
 
 #[tauri::command]
-pub fn start_basic_setting(state: State<'_, AppState>, group: i32) {
+pub(crate) fn start_basic_setting(state: State<'_, AppState>, group: i32) {
     job(&state, Job::StartBasicSetting(group));
 }
 
 #[tauri::command]
-pub fn watch_measuring_group(state: State<'_, AppState>, group: i32) {
+pub(crate) fn watch_measuring_group(state: State<'_, AppState>, group: i32) {
     job(&state, Job::WatchGroup(group));
 }
 
 #[tauri::command]
-pub fn stop_basic_setting(state: State<'_, AppState>) {
+pub(crate) fn stop_basic_setting(state: State<'_, AppState>) {
     job(&state, Job::StopBasicSetting);
 }
 
 #[tauri::command]
-pub fn scan_all_ecus(state: State<'_, AppState>, device: String, clear_attempts: i32) {
+pub(crate) fn scan_all_ecus(state: State<'_, AppState>, device: String, clear_attempts: i32) {
     job(
         &state,
         Job::ScanAllEcus {
@@ -1650,20 +1652,20 @@ pub fn scan_all_ecus(state: State<'_, AppState>, device: String, clear_attempts:
 
 /// The KKL cable test with the cable on USB only (page "Erster Test am Auto").
 #[tauri::command]
-pub fn kkl_cable_check(state: State<'_, AppState>, device: String) {
+pub(crate) fn kkl_cable_check(state: State<'_, AppState>, device: String) {
     job(&state, Job::KklCableCheck(device));
 }
 
 /// The read-only first test of a KKL cable on the car.
 #[tauri::command]
-pub fn kkl_first_test(state: State<'_, AppState>, device: String) {
+pub(crate) fn kkl_first_test(state: State<'_, AppState>, device: String) {
     job(&state, Job::KklFirstTest(device));
 }
 
 /// Writes the report of a KKL test into the config folder (test-reports),
 /// the VIN masked unless `include_vin`.
 #[tauri::command]
-pub fn kkl_test_save_report(
+pub(crate) fn kkl_test_save_report(
     state: State<'_, AppState>,
     report: Value,
     context: Vec<String>,
@@ -1674,7 +1676,11 @@ pub fn kkl_test_save_report(
 
 /// Shows a saved KKL test report in the file manager.
 #[tauri::command]
-pub fn kkl_test_reveal(app: AppHandle, state: State<'_, AppState>, path: String) -> Result<()> {
+pub(crate) fn kkl_test_reveal(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<()> {
     let path = PathBuf::from(path);
     if !crate::kkl_report::inside_report_folder(&state.config_dir, &path) {
         return Err(path.display().to_string());
@@ -1686,12 +1692,17 @@ pub fn kkl_test_reveal(app: AppHandle, state: State<'_, AppState>, path: String)
 
 /// BMW E series on the K-line. `clear` only after the page asked.
 #[tauri::command]
-pub fn scan_bmw(state: State<'_, AppState>, device: String, clear: bool) {
+pub(crate) fn scan_bmw(state: State<'_, AppState>, device: String, clear: bool) {
     job(&state, Job::ScanBmw { device, clear });
 }
 
 #[tauri::command]
-pub fn clear_bmw_unit(state: State<'_, AppState>, device: String, address: i32, protocol: String) {
+pub(crate) fn clear_bmw_unit(
+    state: State<'_, AppState>,
+    device: String,
+    address: i32,
+    protocol: String,
+) {
     job(
         &state,
         Job::ClearBmwUnit {
@@ -1703,122 +1714,122 @@ pub fn clear_bmw_unit(state: State<'_, AppState>, device: String, address: i32, 
 }
 
 #[tauri::command]
-pub fn read_adaptation_channel(state: State<'_, AppState>, channel: i32) {
+pub(crate) fn read_adaptation_channel(state: State<'_, AppState>, channel: i32) {
     job(&state, Job::ReadAdaptation(channel));
 }
 
 #[tauri::command]
-pub fn run_actuator_test(state: State<'_, AppState>) {
+pub(crate) fn run_actuator_test(state: State<'_, AppState>) {
     job(&state, Job::ActuatorTest);
 }
 
 #[tauri::command]
-pub fn kkl_ecus() -> Value {
+pub(crate) fn kkl_ecus() -> Value {
     knowledge::kkl_ecus()
 }
 
 // --- Knowledge --------------------------------------------------------------------------------
 
 #[tauri::command]
-pub fn lookup_dtc(code: String, brand: String) -> Value {
+pub(crate) fn lookup_dtc(code: String, brand: String) -> Value {
     knowledge::lookup_dtc(&code, &brand)
 }
 
 #[tauri::command]
-pub fn locate_dtc(code: String, brand: String) -> Value {
+pub(crate) fn locate_dtc(code: String, brand: String) -> Value {
     knowledge::locate_dtc(&code, &brand)
 }
 
 /// "Was soll ich jetzt tun?" from what the interface knows about the car.
 #[tauri::command]
-pub fn what_to_do(input: AdviceInputArg) -> Value {
+pub(crate) fn what_to_do(input: AdviceInputArg) -> Value {
     advice::what_to_do(&input)
 }
 
 #[tauri::command]
-pub async fn dtc_lexicon() -> Result<Vec<knowledge::LexiconRow>> {
+pub(crate) async fn dtc_lexicon() -> Result<Vec<knowledge::LexiconRow>> {
     Ok(knowledge::dtc_lexicon())
 }
 
 #[tauri::command]
-pub fn brand_families() -> Value {
+pub(crate) fn brand_families() -> Value {
     knowledge::brand_families()
 }
 
 #[tauri::command]
-pub fn brand_family(brand: String) -> String {
+pub(crate) fn brand_family(brand: String) -> String {
     knowledge::brand_family(&brand)
 }
 
 #[tauri::command]
-pub fn pid_table() -> Value {
+pub(crate) fn pid_table() -> Value {
     knowledge::pid_table()
 }
 
 #[tauri::command]
-pub fn default_live_pids() -> Vec<i32> {
+pub(crate) fn default_live_pids() -> Vec<i32> {
     knowledge::default_live_pids()
 }
 
 #[tauri::command]
-pub fn pid_packs() -> Value {
+pub(crate) fn pid_packs() -> Value {
     knowledge::pid_packs()
 }
 
 /// The OBDb packs for the detected car (catalog generation, model year).
 #[tauri::command]
-pub fn obdb_packs(generation_id: Option<usize>, year: i32) -> Value {
+pub(crate) fn obdb_packs(generation_id: Option<usize>, year: i32) -> Value {
     knowledge::obdb_packs(generation_id, year)
 }
 
 /// The ids of the built-in packs made for the detected car, best first.
 #[tauri::command]
-pub fn packs_for_car(generation_id: Option<usize>) -> Vec<&'static str> {
+pub(crate) fn packs_for_car(generation_id: Option<usize>) -> Vec<&'static str> {
     knowledge::packs_for_car(generation_id)
 }
 
 #[tauri::command]
-pub fn catalog_brands() -> Vec<String> {
+pub(crate) fn catalog_brands() -> Vec<String> {
     knowledge::catalog_brands()
 }
 
 #[tauri::command]
-pub fn catalog_models(brand: String) -> Vec<String> {
+pub(crate) fn catalog_models(brand: String) -> Vec<String> {
     knowledge::catalog_models(&brand)
 }
 
 #[tauri::command]
-pub fn catalog_generations(brand: String, model: String) -> Value {
+pub(crate) fn catalog_generations(brand: String, model: String) -> Value {
     knowledge::catalog_generations(&brand, &model)
 }
 
 #[tauri::command]
-pub fn catalog_search(query: String, limit: usize) -> Value {
+pub(crate) fn catalog_search(query: String, limit: usize) -> Value {
     knowledge::catalog_search(&query, limit)
 }
 
 #[tauri::command]
-pub fn catalog_size() -> usize {
+pub(crate) fn catalog_size() -> usize {
     knowledge::catalog_size()
 }
 
 #[tauri::command]
-pub fn catalog_diagnosis(generation_id: usize, year: i32) -> Result<Value> {
+pub(crate) fn catalog_diagnosis(generation_id: usize, year: i32) -> Result<Value> {
     knowledge::catalog_diagnosis(generation_id, year)
 }
 
 #[tauri::command]
-pub fn vehicle_recalls(generation_id: usize, year: i32) -> Result<Value> {
+pub(crate) fn vehicle_recalls(generation_id: usize, year: i32) -> Result<Value> {
     knowledge::vehicle_recalls(generation_id, year)
 }
 
 #[tauri::command]
-pub fn vehicle_defects(generation_id: usize) -> Result<Value> {
+pub(crate) fn vehicle_defects(generation_id: usize) -> Result<Value> {
     knowledge::vehicle_defects(generation_id)
 }
 
 #[tauri::command]
-pub fn vehicle_anatomy(
+pub(crate) fn vehicle_anatomy(
     generation_id: i64,
     year: i32,
     body: i32,
@@ -1830,12 +1841,12 @@ pub fn vehicle_anatomy(
 }
 
 #[tauri::command]
-pub fn decode_vin(vin: String) -> Value {
+pub(crate) fn decode_vin(vin: String) -> Value {
     knowledge::decode_vin(&vin)
 }
 
 #[tauri::command]
-pub fn match_vin(vin: String) -> Value {
+pub(crate) fn match_vin(vin: String) -> Value {
     knowledge::match_vin(&vin)
 }
 
@@ -1862,7 +1873,7 @@ fn report_stage_name(stage: u8) -> &'static str {
 /// The interface could not build the report for --report: end the run with
 /// the reason instead of waiting for the two minute limit.
 #[tauri::command]
-pub fn cli_report_failed(app: AppHandle, state: State<'_, AppState>, message: String) {
+pub(crate) fn cli_report_failed(app: AppHandle, state: State<'_, AppState>, message: String) {
     if let Some(path) = state.cli.report.clone() {
         let text = args(
             &mw(
@@ -1898,7 +1909,7 @@ fn later(delay_ms: u64, f: impl FnOnce() + Send + 'static) {
 /// the K-line first, like the Connect page does. The setting itself is a
 /// word, not an order; handed over as it is, the adapter was asked for the
 /// protocols "k", "l", "i", "n" and "e".
-pub fn order_from_setting(setting: &str) -> String {
+pub(crate) fn order_from_setting(setting: &str) -> String {
     if setting.eq_ignore_ascii_case("can") {
         caruspex_link::elm327::PROTOCOL_ORDER_CAN_FIRST.to_string()
     } else {
@@ -2010,7 +2021,7 @@ fn start_cli_tasks(app: &AppHandle, state: &State<'_, AppState>) {
 }
 
 /// The worker's events that the command line waits for (reportAndQuit).
-pub fn on_worker_event(app: &AppHandle, event: &str, payload: &Value) {
+pub(crate) fn on_worker_event(app: &AppHandle, event: &str, payload: &Value) {
     let Some(state) = app.try_state::<AppState>() else {
         return;
     };
@@ -2093,7 +2104,7 @@ fn stored_geometry(config_dir: &Path) -> Option<Geometry> {
 
 /// The desktop window only; on a phone the app fills the screen.
 #[cfg(desktop)]
-pub fn restore_geometry(
+pub(crate) fn restore_geometry(
     window: &WebviewWindow,
     config_dir: &Path,
     values: &AppSettings,
@@ -2129,7 +2140,7 @@ pub fn restore_geometry(
     }
 }
 
-pub fn save_geometry(window: &Window) {
+pub(crate) fn save_geometry(window: &Window) {
     let app = window.app_handle();
     let Some(state) = app.try_state::<AppState>() else {
         return;

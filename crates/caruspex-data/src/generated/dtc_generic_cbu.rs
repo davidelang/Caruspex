@@ -21,7 +21,7 @@ use crate::dtc::DtcSystem;
 use crate::dtc::tables::{NO_DETAIL, NO_PHRASE, Record, q, r};
 use crate::severity::Severity;
 
-pub static CHASSIS: &[Record] = &[
+pub(crate) static CHASSIS: &[Record] = &[
     q("C0001", 1887, "A|1", 2156, false, false, Severity::Medium, DtcSystem::Chassis, NO_DETAIL),
     q("C0002", 1887, "A|2", 2156, false, false, Severity::Medium, DtcSystem::Chassis, NO_DETAIL),
     q("C0003", 1887, "B|1", 2156, false, false, Severity::Medium, DtcSystem::Chassis, NO_DETAIL),
@@ -613,7 +613,7 @@ pub static CHASSIS: &[Record] = &[
     q("C0960", 1944, "", NO_PHRASE, false, true, Severity::Medium, DtcSystem::Chassis, NO_DETAIL),
 ];
 
-pub static BODY: &[Record] = &[
+pub(crate) static BODY: &[Record] = &[
     r("B0001", "Fahrer-Frontairbag Stufe 1 - Zündkreis", "Driver frontal stage 1 deployment control", Severity::High, DtcSystem::Airbag, 70, false),
     r("B0002", "Fahrer-Frontairbag Stufe 2 - Zündkreis", "Driver frontal stage 2 deployment control", Severity::High, DtcSystem::Airbag, 70, false),
     q("B0003", 705, "3", 2156, false, true, Severity::High, DtcSystem::Airbag, 70),
@@ -848,7 +848,7 @@ pub static BODY: &[Record] = &[
     q("B0990", 301, "", NO_PHRASE, false, true, Severity::Low, DtcSystem::Body, NO_DETAIL),
 ];
 
-pub static NETWORK: &[Record] = &[
+pub(crate) static NETWORK: &[Record] = &[
     r("U0001", "High-Speed-CAN-Bus - Fehlfunktion", "High speed CAN - communication bus", Severity::High, DtcSystem::Network, 63, false),
     r("U0002", "High-Speed-CAN-Bus - Funktion", "High speed CAN - communication bus performance", Severity::High, DtcSystem::Network, 63, false),
     r("U0003", "High-Speed-CAN-Bus - Leitung High - Unterbrechung", "High speed CAN - bus (+) open", Severity::High, DtcSystem::Network, 63, false),

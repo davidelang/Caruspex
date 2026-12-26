@@ -16,14 +16,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::http::{Request, Response};
 use tauri::{AppHandle, Manager, Runtime, UriSchemeContext, WebviewUrl, WebviewWindowBuilder};
 
-pub const SCHEME: &str = "cxreport";
+pub(crate) const SCHEME: &str = "cxreport";
 
 /// Pages waiting to be printed, by id.
 #[derive(Default)]
-pub struct ReportPages(Mutex<HashMap<String, String>>);
+pub(crate) struct ReportPages(Mutex<HashMap<String, String>>);
 
 /// Serves a waiting page under cxreport://localhost/<id>.
-pub fn serve<R: Runtime>(
+pub(crate) fn serve<R: Runtime>(
     ctx: UriSchemeContext<'_, R>,
     request: Request<Vec<u8>>,
 ) -> Response<Cow<'static, [u8]>> {
@@ -80,11 +80,11 @@ mod native {
 
     use tauri::WebviewWindow;
 
-    pub fn print_to_pdf(_: &WebviewWindow, _: &Path, done: Sender<Result<(), String>>) {
+    pub(crate) fn print_to_pdf(_: &WebviewWindow, _: &Path, done: Sender<Result<(), String>>) {
         let _ = done.send(Err(String::from("PDF")));
     }
 
-    pub fn capture_png(_: &WebviewWindow, _: &Path, done: Sender<Result<(), String>>) {
+    pub(crate) fn capture_png(_: &WebviewWindow, _: &Path, done: Sender<Result<(), String>>) {
         let _ = done.send(Err(String::from("--shot")));
     }
 }
@@ -92,7 +92,7 @@ mod native {
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 
 /// What happened to the report.
-pub enum Written {
+pub(crate) enum Written {
     /// The file is there.
     File,
     /// The print dialog is open instead (the PDF could not be written
@@ -104,7 +104,7 @@ pub enum Written {
 /// Writes the report: HTML when the path ends in .html or .htm, PDF
 /// otherwise. `dialog_fallback` opens the print dialog on macOS and Linux
 /// when the PDF cannot be written directly (not in unattended runs).
-pub async fn write_report(
+pub(crate) async fn write_report(
     app: &AppHandle,
     html: String,
     path: PathBuf,
@@ -256,7 +256,7 @@ async fn tokio_sleep(d: std::time::Duration) {
 }
 
 /// Saves a picture of the main window (--shot).
-pub async fn screenshot(app: &AppHandle, path: PathBuf) -> Result<(), String> {
+pub(crate) async fn screenshot(app: &AppHandle, path: PathBuf) -> Result<(), String> {
     let window = app.get_webview_window("main").ok_or("no window")?;
     let (tx, rx) = std::sync::mpsc::channel();
     native::capture_png(&window, &path, tx);

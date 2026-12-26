@@ -10,7 +10,7 @@ use ureq::tls::{RootCerts, TlsConfig};
 
 /// For one request or a few. Trusts Mozilla's root certificates, which are
 /// built in; those of the system are not asked.
-pub fn agent() -> Agent {
+pub(crate) fn agent() -> Agent {
     agent_that_trusts(RootCerts::WebPki)
 }
 

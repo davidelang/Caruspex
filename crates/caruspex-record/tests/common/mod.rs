@@ -12,23 +12,23 @@ use caruspex_demo::{DemoAdapter, DemoClock, DemoOptions, DemoTransport};
 use caruspex_i18n::{Language, set_language};
 use caruspex_link::{Elm327, LogFn, Transport};
 
-pub type Log = Arc<Mutex<Vec<String>>>;
+pub(crate) type Log = Arc<Mutex<Vec<String>>>;
 
 // The active language is global and the tests of one file run in parallel:
 // every test holds this guard, which switches back to German at the end,
 // even when a check fails. Inside a test `set_language` may switch.
-pub struct LanguageGuard {
+pub(crate) struct LanguageGuard {
     _lock: MutexGuard<'static, ()>,
 }
 
-pub fn language(language: Language) -> LanguageGuard {
+pub(crate) fn language(language: Language) -> LanguageGuard {
     static LOCK: Mutex<()> = Mutex::new(());
     let lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     set_language(language);
     LanguageGuard { _lock: lock }
 }
 
-pub fn german() -> LanguageGuard {
+pub(crate) fn german() -> LanguageGuard {
     language(Language::German)
 }
 
@@ -38,16 +38,16 @@ impl Drop for LanguageGuard {
     }
 }
 
-pub fn near(a: f64, b: f64) -> bool {
+pub(crate) fn near(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-6
 }
 
-pub fn approx(actual: f64, expected: f64) -> bool {
+pub(crate) fn approx(actual: f64, expected: f64) -> bool {
     (actual - expected).abs() <= 1e-5 * (1.0 + expected.abs().max(actual.abs()))
 }
 
 /// Lines plus a blank line and the prompt, as an ELM327 answers.
-pub fn answer<S: AsRef<str>>(lines: &[S]) -> Vec<u8> {
+pub(crate) fn answer<S: AsRef<str>>(lines: &[S]) -> Vec<u8> {
     let mut out = String::new();
     for l in lines {
         out.push_str(l.as_ref());
@@ -57,7 +57,7 @@ pub fn answer<S: AsRef<str>>(lines: &[S]) -> Vec<u8> {
     out.into_bytes()
 }
 
-pub fn capture_log(elm: &mut Elm327) -> Log {
+pub(crate) fn capture_log(elm: &mut Elm327) -> Log {
     let lines: Log = Arc::new(Mutex::new(Vec::new()));
     let sink = lines.clone();
     let log: LogFn = Box::new(move |line: &str| sink.lock().unwrap().push(line.to_string()));
@@ -66,7 +66,7 @@ pub fn capture_log(elm: &mut Elm327) -> Log {
 }
 
 /// The commands out of the verbose log lines ("  > ATZ   ->   ...").
-pub fn sent_commands(log: &[String]) -> Vec<String> {
+pub(crate) fn sent_commands(log: &[String]) -> Vec<String> {
     log.iter()
         .filter_map(|line| {
             let a = line.find("> ")?;
@@ -82,7 +82,7 @@ pub fn sent_commands(log: &[String]) -> Vec<String> {
 // Elm327 logs (command and answer) ends up in `sent`.
 // ---------------------------------------------------------------------------
 
-pub struct DemoRig {
+pub(crate) struct DemoRig {
     pub clock: DemoClock,
     pub elm: Elm327,
     pub sent: Log,
@@ -90,7 +90,7 @@ pub struct DemoRig {
 }
 
 impl DemoRig {
-    pub fn new(start: f64) -> Self {
+    pub(crate) fn new(start: f64) -> Self {
         let clock = DemoClock::new(start);
         let options = DemoOptions {
             adapter: DemoAdapter::CloneV15,
@@ -113,16 +113,16 @@ impl DemoRig {
         }
     }
 
-    pub fn clear_sent(&self) {
+    pub(crate) fn clear_sent(&self) {
         self.sent.lock().unwrap().clear();
     }
 
-    pub fn sent(&self) -> Vec<String> {
+    pub(crate) fn sent(&self) -> Vec<String> {
         self.sent.lock().unwrap().clone()
     }
 
     /// How many logged commands are exactly `what`.
-    pub fn count(&self, what: &str) -> usize {
+    pub(crate) fn count(&self, what: &str) -> usize {
         let needle = format!("> {what} ");
         self.sent()
             .iter()
@@ -141,7 +141,7 @@ impl DemoRig {
 
 type Frames = Arc<Mutex<BTreeMap<String, Vec<String>>>>;
 
-pub struct EcuScript {
+pub(crate) struct EcuScript {
     /// "7E4|220101" -> frames
     frames: Frames,
     sent: Log,
@@ -289,7 +289,7 @@ impl Transport for EcuScript {
     }
 }
 
-pub struct ScriptCar {
+pub(crate) struct ScriptCar {
     pub elm: Elm327,
     frames: Frames,
     sent: Log,
@@ -297,7 +297,7 @@ pub struct ScriptCar {
 }
 
 impl ScriptCar {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let frames: Frames = Arc::new(Mutex::new(BTreeMap::new()));
         let sent: Log = Arc::new(Mutex::new(Vec::new()));
         let script = EcuScript {
@@ -319,14 +319,14 @@ impl ScriptCar {
         }
     }
 
-    pub fn set_frames<S: AsRef<str>>(&self, key: &str, frames: &[S]) {
+    pub(crate) fn set_frames<S: AsRef<str>>(&self, key: &str, frames: &[S]) {
         self.frames.lock().unwrap().insert(
             key.to_string(),
             frames.iter().map(|s| s.as_ref().to_string()).collect(),
         );
     }
 
-    pub fn count(&self, cmd: &str) -> usize {
+    pub(crate) fn count(&self, cmd: &str) -> usize {
         self.sent
             .lock()
             .unwrap()
@@ -335,7 +335,7 @@ impl ScriptCar {
             .count()
     }
 
-    pub fn clear_sent(&self) {
+    pub(crate) fn clear_sent(&self) {
         self.sent.lock().unwrap().clear();
     }
 }
@@ -346,7 +346,7 @@ impl ScriptCar {
 // ---------------------------------------------------------------------------
 
 #[derive(Default)]
-pub struct ListeningBus {
+pub(crate) struct ListeningBus {
     /// By id, sent in turn.
     pub frames: BTreeMap<u32, Vec<Vec<u8>>>,
     pending: Vec<u8>,
@@ -433,7 +433,7 @@ fn ascii(mux: u8, text: &str) -> Vec<u8> {
 }
 
 /// A Model 3 as the DBC describes its frames.
-pub fn tesla() -> ListeningBus {
+pub(crate) fn tesla() -> ListeningBus {
     let mut bus = ListeningBus::default();
     // 132: 384.16 V (0x9610), smoothed current raw -200 -> 20.0 A.
     bus.frames.insert(
@@ -477,16 +477,16 @@ pub fn tesla() -> ListeningBus {
 // commands itself (`Some`) or lets them through (`None`).
 // ---------------------------------------------------------------------------
 
-pub type Rule = Box<dyn FnMut(&str) -> Option<Vec<u8>> + Send>;
+pub(crate) type Rule = Box<dyn FnMut(&str) -> Option<Vec<u8>> + Send>;
 
-pub struct InterceptTransport {
+pub(crate) struct InterceptTransport {
     inner: Box<dyn Transport>,
     rule: Rule,
     queued: Vec<u8>,
 }
 
 impl InterceptTransport {
-    pub fn new(
+    pub(crate) fn new(
         inner: Box<dyn Transport>,
         rule: impl FnMut(&str) -> Option<Vec<u8>> + Send + 'static,
     ) -> Self {

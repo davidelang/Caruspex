@@ -49,21 +49,21 @@ mod truck_check;
 mod uds;
 mod used_car;
 mod watch;
-pub mod writes;
+pub(crate) mod writes;
 use truck::TruckLink;
 use used_car::USED_CAR_LIVE_SECONDS;
 
 /// Seconds since the program started, monotonic (appSeconds()).
-pub fn app_seconds() -> f64 {
+pub(crate) fn app_seconds() -> f64 {
     static START: OnceLock<Instant> = OnceLock::new();
     START.get_or_init(Instant::now).elapsed().as_secs_f64()
 }
 
 /// The port choice of the KKL pages for TP 2.0 on the connected CAN interface.
-pub const TP20_DEVICE: &str = "tp20";
+pub(crate) const TP20_DEVICE: &str = "tp20";
 /// The port choice of the KKL pages for the K-line of a J2534 device:
 /// this prefix and the driver.
-pub const J2534_DEVICE_PREFIX: &str = "j2534:";
+pub(crate) const J2534_DEVICE_PREFIX: &str = "j2534:";
 
 /// The live loop sends its values at most this often.
 const LIVE_GAP: Duration = Duration::from_millis(100);
@@ -296,7 +296,11 @@ impl WorkerHandle {
 
 /// Starts the worker thread (used by worker unit tests).
 #[cfg(test)]
-pub fn spawn(sink: Arc<dyn Sink>, settings: AppSettings, writes: Option<PathBuf>) -> WorkerHandle {
+pub(crate) fn spawn(
+    sink: Arc<dyn Sink>,
+    settings: AppSettings,
+    writes: Option<PathBuf>,
+) -> WorkerHandle {
     let mut worker = Worker::new(sink, Arc::new(AtomicBool::new(false)));
     worker.writes.keep_in(writes);
     worker.apply_settings(settings);
@@ -306,7 +310,7 @@ pub fn spawn(sink: Arc<dyn Sink>, settings: AppSettings, writes: Option<PathBuf>
 /// Starts the worker thread with shared, persisted user custom PIDs.
 /// `writes` is the folder for the old values of what is written to a car;
 /// without one nothing is written.
-pub fn spawn_with_user_pids(
+pub(crate) fn spawn_with_user_pids(
     sink: Arc<dyn Sink>,
     settings: AppSettings,
     writes: Option<PathBuf>,

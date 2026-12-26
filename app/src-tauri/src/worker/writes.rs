@@ -16,7 +16,7 @@ use super::Worker;
 use crate::texts::w;
 
 /// Where the old values are kept: beside the garage.
-pub fn folder(garage: &Path) -> PathBuf {
+pub(crate) fn folder(garage: &Path) -> PathBuf {
     garage.with_file_name("writes")
 }
 

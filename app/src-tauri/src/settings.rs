@@ -191,12 +191,12 @@ impl AppSettings {
     }
 }
 
-pub fn settings_path(config_dir: &Path) -> PathBuf {
+pub(crate) fn settings_path(config_dir: &Path) -> PathBuf {
     config_dir.join("settings.json")
 }
 
 /// Reads settings.json; on the very first start the values of the Qt version.
-pub fn load_settings(config_dir: &Path) -> AppSettings {
+pub(crate) fn load_settings(config_dir: &Path) -> AppSettings {
     let path = settings_path(config_dir);
     match std::fs::read(&path) {
         Ok(text) => {
@@ -231,7 +231,7 @@ fn replace_damaged(config_dir: &Path, path: &Path) -> AppSettings {
     values
 }
 
-pub fn save_settings(config_dir: &Path, values: &AppSettings) -> Result<(), String> {
+pub(crate) fn save_settings(config_dir: &Path, values: &AppSettings) -> Result<(), String> {
     std::fs::create_dir_all(config_dir).map_err(|e| e.to_string())?;
     let text = serde_json::to_string_pretty(values).map_err(|e| e.to_string())?;
     write_atomically(&settings_path(config_dir), text.as_bytes())
@@ -239,7 +239,7 @@ pub fn save_settings(config_dir: &Path, values: &AppSettings) -> Result<(), Stri
 
 /// Writes to a temporary file first, so a crash mid-write never leaves a
 /// broken file behind (QSaveFile).
-pub fn write_atomically(path: &Path, data: &[u8]) -> Result<(), String> {
+pub(crate) fn write_atomically(path: &Path, data: &[u8]) -> Result<(), String> {
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, data).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp, path).map_err(|e| {
@@ -249,14 +249,14 @@ pub fn write_atomically(path: &Path, data: &[u8]) -> Result<(), String> {
 }
 
 /// The QSettings keys of the Qt version: (group, key).
-pub mod legacy {
+pub(crate) mod legacy {
     // The Qt version never ran on a phone: nothing to take over there.
     #![cfg_attr(mobile, allow(dead_code))]
     use super::AppSettings;
 
     /// A value as QSettings stored it: number, flag or text.
     #[derive(Clone, Debug, PartialEq)]
-    pub enum Value {
+    pub(crate) enum Value {
         /// The Windows registry and the macOS property list store numbers
         /// (and on macOS flags) as such; the Linux file holds everything as
         /// text.
@@ -292,7 +292,7 @@ pub mod legacy {
 
     /// The groups and the top level values the Qt version wrote.
     #[cfg(windows)]
-    pub const GROUPS: [&str; 9] = [
+    pub(crate) const GROUPS: [&str; 9] = [
         "verbindung",
         "messwerte",
         "loeschen",
@@ -304,10 +304,10 @@ pub mod legacy {
         "start",
     ];
     #[cfg(windows)]
-    pub const VALUES: [&str; 2] = ["sprache", "erscheinungsbild"];
+    pub(crate) const VALUES: [&str; 2] = ["sprache", "erscheinungsbild"];
 
     /// Builds the settings from a lookup (group "" is the top level).
-    pub fn from_lookup(get: impl Fn(&str, &str) -> Option<Value>) -> AppSettings {
+    pub(crate) fn from_lookup(get: impl Fn(&str, &str) -> Option<Value>) -> AppSettings {
         let mut v = AppSettings::default();
         let int = |g: &str, k: &str, d: i32| get(g, k).and_then(|x| x.int()).unwrap_or(d);
         let flag = |g: &str, k: &str, d: bool| get(g, k).and_then(|x| x.flag()).unwrap_or(d);
@@ -348,15 +348,15 @@ pub mod legacy {
     }
 
     #[cfg(all(test, windows))]
-    pub use platform::delete_in;
+    pub(crate) use platform::delete_in;
 
     /// The old settings, if the Qt version ever stored any on this computer.
-    pub fn read() -> Option<AppSettings> {
+    pub(crate) fn read() -> Option<AppSettings> {
         platform::read()
     }
 
     /// Deletes them, with "delete all data". The error names what stays.
-    pub fn delete() -> Result<(), String> {
+    pub(crate) fn delete() -> Result<(), String> {
         platform::delete()
     }
 
@@ -372,7 +372,7 @@ pub mod legacy {
     /// Parses the INI file QSettings writes on Linux. Top level keys sit
     /// under [General].
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-    pub fn parse_ini(text: &str) -> std::collections::HashMap<(String, String), String> {
+    pub(crate) fn parse_ini(text: &str) -> std::collections::HashMap<(String, String), String> {
         let mut out = std::collections::HashMap::new();
         let mut group = String::new();
         for raw in text.lines() {
@@ -405,7 +405,9 @@ pub mod legacy {
     /// with a dot ("verbindung.baud"); a slash or a nested dictionary per
     /// group is read as well. Flags come as booleans, numbers as integers.
     #[cfg(any(target_os = "macos", test))]
-    pub fn parse_plist(bytes: &[u8]) -> Option<std::collections::HashMap<(String, String), Value>> {
+    pub(crate) fn parse_plist(
+        bytes: &[u8],
+    ) -> Option<std::collections::HashMap<(String, String), Value>> {
         fn value(v: &plist::Value) -> Option<Value> {
             match v {
                 plist::Value::Boolean(b) => Some(Value::Int(i64::from(*b))),
@@ -447,13 +449,13 @@ pub mod legacy {
 
         const PLACE: &str = "Software\\Caruspex\\Caruspex";
 
-        pub fn delete() -> Result<(), String> {
+        pub(crate) fn delete() -> Result<(), String> {
             delete_in(PLACE)
         }
 
         /// Only what the Qt version wrote: the installer keeps its folder
         /// under the same key.
-        pub fn delete_in(place: &str) -> Result<(), String> {
+        pub(crate) fn delete_in(place: &str) -> Result<(), String> {
             let missing = |e: &std::io::Error| e.kind() == std::io::ErrorKind::NotFound;
             let root = match RegKey::predef(HKEY_CURRENT_USER)
                 .open_subkey_with_flags(place, KEY_READ | KEY_WRITE)
@@ -472,7 +474,7 @@ pub mod legacy {
             }
         }
 
-        pub fn read() -> Option<AppSettings> {
+        pub(crate) fn read() -> Option<AppSettings> {
             let root = RegKey::predef(HKEY_CURRENT_USER).open_subkey(PLACE).ok()?;
             Some(from_lookup(|group, key| {
                 let node = if group.is_empty() {
@@ -512,11 +514,11 @@ pub mod legacy {
             Some(base.join("Caruspex").join("Caruspex.conf"))
         }
 
-        pub fn delete() -> Result<(), String> {
+        pub(crate) fn delete() -> Result<(), String> {
             file().map_or(Ok(()), |f| delete_file(&f))
         }
 
-        pub fn read() -> Option<AppSettings> {
+        pub(crate) fn read() -> Option<AppSettings> {
             let text = std::fs::read_to_string(file()?).ok()?;
             let map = parse_ini(&text);
             Some(from_lookup(|group, key| {
@@ -534,18 +536,18 @@ pub mod legacy {
         /// QSettings("Caruspex", "Caruspex") on macOS: the organisation
         /// becomes the domain caruspex.com, reversed to com.caruspex, and the
         /// application name is appended (qsettings_mac.cpp, comify).
-        pub const DOMAIN: &str = "com.caruspex.Caruspex";
+        pub(crate) const DOMAIN: &str = "com.caruspex.Caruspex";
 
         fn file() -> Option<std::path::PathBuf> {
             let preferences = dirs::home_dir()?.join("Library").join("Preferences");
             Some(preferences.join(format!("{DOMAIN}.plist")))
         }
 
-        pub fn delete() -> Result<(), String> {
+        pub(crate) fn delete() -> Result<(), String> {
             file().map_or(Ok(()), |f| delete_file(&f))
         }
 
-        pub fn read() -> Option<AppSettings> {
+        pub(crate) fn read() -> Option<AppSettings> {
             let map = parse_plist(&std::fs::read(file()?).ok()?)?;
             Some(from_lookup(|group, key| {
                 map.get(&(group.to_string(), key.to_string())).cloned()
@@ -557,11 +559,11 @@ pub mod legacy {
     mod platform {
         use super::AppSettings;
 
-        pub fn read() -> Option<AppSettings> {
+        pub(crate) fn read() -> Option<AppSettings> {
             None
         }
 
-        pub fn delete() -> Result<(), String> {
+        pub(crate) fn delete() -> Result<(), String> {
             Ok(())
         }
     }

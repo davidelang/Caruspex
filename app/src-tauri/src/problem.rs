@@ -7,7 +7,7 @@
 // report is made when the window asks for one and sent on a thread of its
 // own that ends with it.
 mod device;
-pub mod queue;
+pub(crate) mod queue;
 mod send;
 #[cfg(target_os = "ios")]
 mod url_session;
@@ -55,7 +55,7 @@ pub struct Problems {
 }
 
 /// Where the reports are kept: next to the garage.
-pub fn reports_dir(data_dir: &Path) -> PathBuf {
+pub(crate) fn reports_dir(data_dir: &Path) -> PathBuf {
     data_dir
         .join("Caruspex")
         .join("Caruspex")
@@ -259,7 +259,7 @@ fn title(body: &str) -> String {
 /// What the interface knows about the problem.
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-pub struct ProblemInput {
+pub(crate) struct ProblemInput {
     kind: String,
     /// The last failure is what this is about, not the latest exchanges.
     failed: bool,
@@ -322,7 +322,7 @@ fn names_in(cars: &[crate::garage::GarageCar], last_port: &str, tried: &[String]
 
 /// Makes the report and returns it exactly as it would be sent.
 #[tauri::command]
-pub async fn problem_draft(app: AppHandle, input: ProblemInput) -> Result<String> {
+pub(crate) async fn problem_draft(app: AppHandle, input: ProblemInput) -> Result<String> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
         let wipes = *state.problems.wipes();
@@ -377,7 +377,7 @@ pub async fn problem_draft(app: AppHandle, input: ProblemInput) -> Result<String
 }
 
 #[derive(Debug, Serialize)]
-pub struct Delivery {
+pub(crate) struct Delivery {
     /// "sent", "waiting" (no internet), "busy" (it waits too) or "refused".
     state: &'static str,
     number: String,
@@ -386,7 +386,11 @@ pub struct Delivery {
 /// Sends the report the window shows. `text` has to be that very text, so
 /// what goes out is what was on screen. Without internet it waits.
 #[tauri::command]
-pub async fn problem_send(app: AppHandle, text: String, automatic: bool) -> Result<Delivery> {
+pub(crate) async fn problem_send(
+    app: AppHandle,
+    text: String,
+    automatic: bool,
+) -> Result<Delivery> {
     let url = send::receiver().ok_or("no receiver")?;
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
@@ -407,7 +411,7 @@ pub async fn problem_send(app: AppHandle, text: String, automatic: bool) -> Resu
 /// Tries the waiting reports again: at the start, when the internet is back
 /// and after the adapter is disconnected. Returns at once.
 #[tauri::command]
-pub fn problem_retry(app: AppHandle, state: State<'_, AppState>) {
+pub(crate) fn problem_retry(app: AppHandle, state: State<'_, AppState>) {
     let Some(url) = send::receiver() else {
         return;
     };
@@ -420,7 +424,7 @@ pub fn problem_retry(app: AppHandle, state: State<'_, AppState>) {
 }
 
 #[derive(Debug, Serialize)]
-pub struct Reports {
+pub(crate) struct Reports {
     /// Whether there is anybody to send to.
     receiver: bool,
     waiting: Vec<Waiting>,
@@ -429,7 +433,7 @@ pub struct Reports {
 
 /// "My reports": only on this device.
 #[tauri::command]
-pub fn problem_reports(state: State<'_, AppState>) -> Reports {
+pub(crate) fn problem_reports(state: State<'_, AppState>) -> Reports {
     Reports {
         receiver: send::receiver().is_some(),
         waiting: state.problems.queue.waiting(now()),
@@ -439,7 +443,7 @@ pub fn problem_reports(state: State<'_, AppState>) -> Reports {
 
 /// Deletes one waiting report, or with an empty id the list of sent ones.
 #[tauri::command]
-pub fn problem_forget(state: State<'_, AppState>, id: String) {
+pub(crate) fn problem_forget(state: State<'_, AppState>, id: String) {
     if id.is_empty() {
         state.problems.queue.forget_sent();
     } else {
