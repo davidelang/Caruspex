@@ -2941,3 +2941,117 @@ fn time_windows_keep_every_sample_past_1024_samples() {
         assert!((got - exact).abs() <= 0.2, "sample {i}: {got} != {exact}");
     }
 }
+
+// ---------------------------------------------------------------------------
+// ATSP4 that ends up on ISO 9141-2 (ATDP says "ISO 9141-2")
+// ---------------------------------------------------------------------------
+
+/// Connects with protocol 4 selected, while ATDP names the given protocol.
+/// Protocol 4 (ISO 14230-4, 5 baud init) shares its slow initiation with
+/// ISO 9141-2, and the key bytes of the car decide which one the ELM327
+/// speaks.
+fn connect_protocol4_elm(atdp: &'static str) -> (Elm327, Arc<Mutex<Vec<String>>>) {
+    let sent = Arc::new(Mutex::new(Vec::<String>::new()));
+    let seen = sent.clone();
+    let iso9141 = atdp.contains("9141");
+    let default = if iso9141 { "686AF1" } else { "C233F1" };
+    let active_header = Arc::new(Mutex::new(String::from(default)));
+    let hdr = active_header.clone();
+    let transport = InterceptTransport::new(
+        Box::new(DemoTransport::new(DemoOptions::default())),
+        move |command| {
+            seen.lock().unwrap().push(command.to_string());
+            if let Some(h) = command.strip_prefix("ATSH") {
+                *hdr.lock().unwrap() = h.to_string();
+                return Some(answer(&["OK"]));
+            }
+            let cur = hdr.lock().unwrap().clone();
+            let pcm = if iso9141 { "686AF1" } else { "8110F1" };
+            Some(match command {
+                "ATZ" => answer(&["ELM327 v1.5"]),
+                "ATDP" => answer(&[atdp]),
+                "ATDPN" => answer(&["4"]),
+                "0100" => answer(&["41 00 BE 3E B8 10"]),
+                // Standard requests only answer under the functional header
+                // of the protocol the car really speaks.
+                "010C" | "0111" if cur == default => answer(&["41 0C 0F A0"]),
+                "2216C1" if cur == pcm || (iso9141 && cur == "6810F1") => answer(&["62 16 C1 80"]),
+                "2211BD" if cur.ends_with("18F1") => answer(&["62 11 BD 01 00"]),
+                c if c.starts_with("AT") => answer(&["OK"]),
+                _ => answer(&["NO DATA"]),
+            })
+        },
+    );
+    let mut elm = Elm327::new();
+    elm.connect(Box::new(transport), "4").expect("connects");
+    assert_eq!(elm.protocol_id(), '4');
+    sent.lock().unwrap().clear();
+    (elm, sent)
+}
+
+#[test]
+fn protocol4_that_speaks_iso9141_restores_686af1() {
+    let _lang = language(Language::English);
+    let (mut elm, sent) = connect_protocol4_elm("ISO 9141-2");
+    // Gearbox on ISO 9141-2: 6818F1, then back to the functional 686AF1.
+    let pid = symbolic_pid("Gearbox", "2211BD", "TCM");
+    let value = read_custom(&mut elm, &pid).expect("reads the gearbox");
+    assert_eq!(value.value, 1.0);
+    assert_eq!(
+        *sent.lock().unwrap(),
+        vec!["ATSH6818F1", "2211BD", "ATSH686AF1"]
+    );
+
+    // The next standard request still gets an answer.
+    sent.lock().unwrap().clear();
+    let mut obd = Obd2::new(&mut elm);
+    let rpm = obd.read_live(0x0C).expect("010C after the restore");
+    assert!((rpm.value - 1000.0).abs() < 0.1);
+    assert_eq!(*sent.lock().unwrap(), vec!["010C"]);
+}
+
+#[test]
+fn protocol4_that_speaks_iso9141_asks_the_engine_at_686af1() {
+    let _lang = language(Language::English);
+    for header in ["", "PCM"] {
+        let (mut elm, sent) = connect_protocol4_elm("ISO 9141-2");
+        let pid = symbolic_pid("Engine", "2216C1", header);
+        let value = read_custom(&mut elm, &pid).expect("reads the engine");
+        assert_eq!(value.value, 128.0);
+        // 686AF1 is the default header of ISO 9141-2: nothing to switch.
+        assert_eq!(*sent.lock().unwrap(), vec!["2216C1"], "header {header:?}");
+    }
+}
+
+#[test]
+fn protocol4_that_speaks_iso9141_uses_the_iso9141_allowlist() {
+    let _lang = language(Language::English);
+    // KWP2000 physical header: not an ISO 9141-2 address.
+    let (mut elm, sent) = connect_protocol4_elm("ISO 9141-2");
+    let kwp = symbolic_pid("KWP", "2216C1", "8110F1");
+    let err = read_custom(&mut elm, &kwp).unwrap_err();
+    assert!(err.contains("not allowed on the open protocol"), "{err}");
+    assert!(sent.lock().unwrap().is_empty());
+
+    // ISO 9141-2 physical header of the engine.
+    let (mut elm, sent) = connect_protocol4_elm("ISO 9141-2");
+    let iso = symbolic_pid("ISO", "2216C1", "6810F1");
+    read_custom(&mut elm, &iso).expect("6810F1 is allowed on ISO 9141-2");
+    assert_eq!(
+        *sent.lock().unwrap(),
+        vec!["ATSH6810F1", "2216C1", "ATSH686AF1"]
+    );
+}
+
+#[test]
+fn protocol4_that_speaks_kwp2000_keeps_the_kwp_headers() {
+    let _lang = language(Language::English);
+    let (mut elm, sent) = connect_protocol4_elm("ISO 14230-4 (KWP 5BAUD)");
+    let pid = symbolic_pid("Engine", "2216C1", "PCM");
+    let value = read_custom(&mut elm, &pid).expect("reads the engine");
+    assert_eq!(value.value, 128.0);
+    assert_eq!(
+        *sent.lock().unwrap(),
+        vec!["ATSH8110F1", "2216C1", "ATSHC233F1"]
+    );
+}
