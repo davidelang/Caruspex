@@ -1,4 +1,4 @@
-<!-- en: 13f59ccb -->
+<!-- en: 14b4fffa -->
 # Veículos e cobertura
 
 ## A resposta curta
@@ -39,7 +39,7 @@ Grande parte dos dados vem dos Estados Unidos. Um fabricante pode usar um códig
 
 ## Lendo a lista de cobertura
 
-[docs/coverage.md](../coverage.md) é uma lista em alemão para mantenedores que o `tools/coverage.py` escreve sozinho. Ela mostra para
+[docs/coverage.md](../coverage.md) é uma lista em inglês para mantenedores que o `tools/coverage.py` escreve sozinho. Ela mostra para
 qual parcela das gerações existe cada coisa: modelo a partir do VIN, dimensões, códigos de motor, valores do fabricante, centrais,
 códigos do fabricante e tomada. As colunas *weighted* (ponderadas) contam cada geração conforme a frequência com que ela está nas
 ruas, então um carro comum pesa mais que um raro. Abaixo há uma lista de lacunas, as mais úteis primeiro.

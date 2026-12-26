@@ -263,7 +263,7 @@ annotated tag follow `object.url` to the commit).
 
 ## How texts and translations work
 
-Caruspex speaks 18 languages. German and English are written in the code, the other 16 come from JSON files.
+Caruspex speaks 19 languages. German and English are written in the code, the other 17 come from JSON files.
 The full guide is [translations/TRANSLATING.md](translations/TRANSLATING.md); the short version:
 
 - **Rust (core texts)**: write `caruspex_i18n::l("German", "English")` or `Text::new("German", "English")`. The

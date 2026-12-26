@@ -1,4 +1,4 @@
-<!-- en: 13f59ccb -->
+<!-- en: 14b4fffa -->
 # Vozidla a pokrytí
 
 ## Krátká odpověď
@@ -39,7 +39,7 @@ Hodně dat pochází ze Spojených států. Výrobce může na autě pro jiný t
 
 ## Jak číst seznam pokrytí
 
-[docs/coverage.md](../coverage.md) je německý seznam pro správce projektu, který si sám generuje `tools/coverage.py`.
+[docs/coverage.md](../coverage.md) je anglický seznam pro správce projektu, který si sám generuje `tools/coverage.py`.
 Ukazuje, pro jaký podíl generací něco existuje: model z VIN, rozměry, kódy motorů, hodnoty výrobce, řídicí jednotky,
 kódy výrobce a zásuvka. Sloupce *weighted* počítají každou generaci tolikrát, jak často jezdí po silnicích, takže
 běžné auto váží víc než vzácné. Pod tím je seznam mezer, nejužitečnější jako první.

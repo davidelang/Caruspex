@@ -1,4 +1,4 @@
-<!-- en: 13f59ccb -->
+<!-- en: 14b4fffa -->
 # Fahrzeuge und Abdeckung
 
 ## Die kurze Antwort
@@ -40,7 +40,7 @@ Viele Daten stammen aus den USA. Ein Hersteller kann einen Code bei einem Auto f
 
 ## Die Abdeckungsliste lesen
 
-[docs/coverage.md](../coverage.md) ist eine deutsche Liste für die Pflege, die `tools/coverage.py` selbst schreibt. Sie
+[docs/coverage.md](../coverage.md) ist eine englische Liste für die Pflege, die `tools/coverage.py` selbst schreibt. Sie
 zeigt, für welchen Anteil der Generationen etwas vorhanden ist: Modell aus der Fahrgestellnummer, Abmessungen,
 Motorkennbuchstaben, Herstellerwerte, Steuergeräte, Herstellercodes und Buchse. Die *gewichteten* Spalten zählen jede
 Generation so oft, wie sie auf der Straße ist, ein häufiges Auto zählt also mehr als ein seltenes. Darunter steht eine Liste

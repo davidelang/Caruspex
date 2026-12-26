@@ -1,4 +1,4 @@
-<!-- en: 13f59ccb -->
+<!-- en: 14b4fffa -->
 # Vehículos y cobertura
 
 ## La respuesta corta
@@ -39,7 +39,7 @@ Gran parte de los datos viene de Estados Unidos. Un fabricante puede usar un có
 
 ## Cómo leer la lista de cobertura
 
-[docs/coverage.md](../coverage.md) es una lista en alemán para los responsables del proyecto que `tools/coverage.py` escribe solo. Muestra para
+[docs/coverage.md](../coverage.md) es una lista en inglés para los responsables del proyecto que `tools/coverage.py` escribe solo. Muestra para
 qué parte de las generaciones hay algo: modelo a partir del VIN, dimensiones, códigos de motor, valores de fabricante, unidades
 de control, códigos de fabricante y toma. Las columnas *ponderadas* cuentan cada generación según lo frecuente que es en la carretera, así que un coche
 común pesa más que uno raro. Debajo hay una lista de huecos, los más útiles primero.

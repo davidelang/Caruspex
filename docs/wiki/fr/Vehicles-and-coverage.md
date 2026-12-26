@@ -1,4 +1,4 @@
-<!-- en: 13f59ccb -->
+<!-- en: 14b4fffa -->
 # Véhicules et couverture
 
 ## La réponse courte
@@ -37,7 +37,7 @@ Une grande partie des données vient des États-Unis. Un constructeur peut utili
 
 ## Lire la liste de couverture
 
-[docs/coverage.md](../coverage.md) est une liste en allemand pour les mainteneurs, que `tools/coverage.py` écrit tout seul. Elle montre pour quelle part des générations une information existe : modèle d'après le VIN, dimensions, codes moteur, valeurs constructeur, calculateurs, codes constructeur et prise. Les colonnes *pondérées* comptent chaque génération selon sa fréquence sur les routes, une voiture courante pèse donc plus qu'une voiture rare. En dessous se trouve une liste des manques, les plus utiles en premier.
+[docs/coverage.md](../coverage.md) est une liste en anglais pour les mainteneurs, que `tools/coverage.py` écrit tout seul. Elle montre pour quelle part des générations une information existe : modèle d'après le VIN, dimensions, codes moteur, valeurs constructeur, calculateurs, codes constructeur et prise. Les colonnes *pondérées* comptent chaque génération selon sa fréquence sur les routes, une voiture courante pèse donc plus qu'une voiture rare. En dessous se trouve une liste des manques, les plus utiles en premier.
 
 ## Il manque quelque chose ou il y a une erreur ?
 

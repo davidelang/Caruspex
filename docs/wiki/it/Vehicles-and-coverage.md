@@ -1,4 +1,4 @@
-<!-- en: 13f59ccb -->
+<!-- en: 14b4fffa -->
 # Veicoli e copertura
 
 ## La risposta breve
@@ -39,7 +39,7 @@ Molti dati vengono dagli Stati Uniti. Un costruttore può usare un codice in mod
 
 ## Leggere l'elenco di copertura
 
-[docs/coverage.md](../coverage.md) è un elenco in tedesco per i maintainer che `tools/coverage.py` scrive da sé. Mostra per
+[docs/coverage.md](../coverage.md) è un elenco in inglese per i maintainer che `tools/coverage.py` scrive da sé. Mostra per
 quale quota delle generazioni c'è qualcosa: modello dal VIN, dimensioni, codici motore, valori del costruttore, centraline,
 codici del costruttore e presa. Le colonne *pesate* contano ogni generazione in base a quante ne circolano, quindi un'auto
 diffusa conta più di una rara. Sotto c'è un elenco delle lacune, le più utili per prime.
