@@ -1,4 +1,4 @@
-<!-- en: 13f59ccb -->
+<!-- en: 14b4fffa -->
 # Pojazdy i zakres obsługi
 
 ## Krótka odpowiedź
@@ -39,7 +39,7 @@ Wiele danych pochodzi ze Stanów Zjednoczonych. Producent może w aucie na inny 
 
 ## Jak czytać listę zakresu
 
-[docs/coverage.md](../coverage.md) to niemiecka lista dla opiekunów projektu, którą `tools/coverage.py` pisze sam. Pokazuje, dla
+[docs/coverage.md](../coverage.md) to angielska lista dla opiekunów projektu, którą `tools/coverage.py` pisze sam. Pokazuje, dla
 jakiej części generacji coś jest: model z VIN, wymiary, kody silników, wartości producenta, sterowniki,
 kody producenta i gniazdo. Kolumny *ważone* liczą każdą generację tyle razy, jak często spotyka się ją na drodze, więc popularne
 auto liczy się bardziej niż rzadkie. Niżej jest lista braków, najbardziej przydatne na górze.

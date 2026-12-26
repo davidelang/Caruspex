@@ -38,7 +38,7 @@ Much of the data comes from the United States. A maker may use a code differentl
 
 ## Reading the coverage list
 
-[docs/coverage.md](../coverage.md) is a German list for maintainers that `tools/coverage.py` writes by itself. It shows for
+[docs/coverage.md](../coverage.md) is a list for maintainers that `tools/coverage.py` writes by itself. It shows for
 which share of the generations something is there: model from the VIN, dimensions, engine codes, maker values, control
 units, maker codes and socket. The *weighted* columns count each generation as often as it is on the road, so a common
 car matters more than a rare one. Below that is a list of gaps, most useful first.

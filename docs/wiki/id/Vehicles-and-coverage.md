@@ -1,4 +1,4 @@
-<!-- en: 13f59ccb -->
+<!-- en: 14b4fffa -->
 # Kendaraan dan cakupan
 
 ## Jawaban singkatnya
@@ -39,7 +39,7 @@ Banyak datanya berasal dari Amerika Serikat. Sebuah pabrikan bisa memakai kode s
 
 ## Membaca daftar cakupan
 
-[docs/coverage.md](../coverage.md) adalah daftar berbahasa Jerman untuk para pengelola yang ditulis sendiri oleh `tools/coverage.py`. Daftar itu menunjukkan untuk
+[docs/coverage.md](../coverage.md) adalah daftar berbahasa Inggris untuk para pengelola yang ditulis sendiri oleh `tools/coverage.py`. Daftar itu menunjukkan untuk
 berapa bagian dari semua generasi sesuatu tersedia: model dari VIN, dimensi, kode mesin, nilai pabrikan, unit
 kontrol, kode pabrikan, dan soket. Kolom *berbobot* menghitung tiap generasi sesering ia ada di jalan, jadi mobil
 yang umum lebih berpengaruh daripada yang langka. Di bawahnya ada daftar kekurangan, yang paling berguna dulu.

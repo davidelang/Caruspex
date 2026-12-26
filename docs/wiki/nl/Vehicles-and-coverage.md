@@ -1,4 +1,4 @@
-<!-- en: 13f59ccb -->
+<!-- en: 14b4fffa -->
 # Voertuigen en dekking
 
 ## Het korte antwoord
@@ -40,7 +40,7 @@ gebruiken.
 
 ## De dekkingslijst lezen
 
-[docs/coverage.md](../coverage.md) is een Duitstalige lijst voor beheerders die `tools/coverage.py` zelf schrijft. Ze laat zien
+[docs/coverage.md](../coverage.md) is een Engelstalige lijst voor beheerders die `tools/coverage.py` zelf schrijft. Ze laat zien
 voor welk deel van de generaties er iets is: model uit het VIN, afmetingen, motorcodes, fabrikantwaarden, regeleenheden,
 fabrikantcodes en aansluiting. De *gewogen* kolommen tellen elke generatie zo vaak als ze op de weg voorkomt, dus een veel
 voorkomende auto weegt zwaarder dan een zeldzame. Daaronder staat een lijst met hiaten, de nuttigste eerst.

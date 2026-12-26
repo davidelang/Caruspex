@@ -1,4 +1,4 @@
-<!-- en: 13f59ccb -->
+<!-- en: 14b4fffa -->
 # Araçlar ve kapsam
 
 ## Kısa cevap
@@ -40,7 +40,7 @@ Verilerin büyük kısmı ABD'den gelir. Bir üretici, başka bir pazara yöneli
 
 ## Kapsam listesini okuma
 
-[docs/coverage.md](../coverage.md), `tools/coverage.py` betiğinin kendiliğinden yazdığı, bakımı yapanlar için Almanca bir
+[docs/coverage.md](../coverage.md), `tools/coverage.py` betiğinin kendiliğinden yazdığı, bakımı yapanlar için İngilizce bir
 listedir. Nesillerin ne kadarında bir şeyin bulunduğunu gösterir: VIN'den model, ölçüler, motor kodları, üretici
 değerleri, kontrol üniteleri, üretici kodları ve soket. *Ağırlıklı* sütunlar her nesli yollardaki yaygınlığı kadar sayar;
 böylece yaygın bir araç, nadir olandan daha çok önem taşır. Altında, en yararlısından başlayan bir eksikler listesi vardır.
