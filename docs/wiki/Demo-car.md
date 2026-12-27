@@ -27,3 +27,18 @@ The car is made up. Its faults and values say nothing about any real model.
 | `CARUSPEX_DEMO_UNPLUG=<seconds>` | pulls the cable after that time, to see what a lost connection looks like |
 
 A real session can be played back in the same way, see [recordings](Reports-and-recordings.md#recordings).
+
+## Vehicle packs
+
+Besides the built-in car, the demo can load a vehicle pack: a JSON file that describes the protocol, the control units, which PIDs and the VIN are answered, manufacturer requests by header, and how values change over time.
+
+Without a pack the demo car behaves as before.
+
+| Switch | What it does |
+|---|---|
+| `CARUSPEX_DEMO_PACK=<id or path>` | loads a built-in pack or a pack file |
+| `CARUSPEX_DEMO_SEED=<number or random>` | sets the seed of a pack run |
+
+The command line accepts `--demo-pack <id or path>` and `--demo-seed <number or random>`. `caruspex_cli pack-from-recording <recording> -o <pack.json>` writes a pack from a recorded session. Unless `--include-vin` is given, the VIN is anonymized, because packs are meant to be shared: the first 11 characters stay, the last six become 000000, and the check digit (position 9) is calculated again.
+
+Built-in packs include J1850 PWM without a VIN, J1850 VPW, ISO 9141-2 without a VIN, KWP2000 fast init, CAN 29 bit, two units on a legacy bus, a refuel with a disconnect, and intermittent faults.

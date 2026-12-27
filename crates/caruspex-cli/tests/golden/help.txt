@@ -29,6 +29,9 @@ Commands:
   enet [IP]   look for cars on the network (ENET cable for BMW and Mini, DoIP),
               or ask only the car at IP
   interfaces  the CAN interfaces of this computer (J2534 drivers, SocketCAN)
+  pack-from-recording FILE
+              write a vehicle pack for the demo car from a recorded session
+              (FILE); the pack goes to FILE.pack.json unless -o names a file
   mcp         MCP server on the standard input and output: AI programs such as Claude
               Desktop or VS Code read the car through it (docs/mcp.md)
   version     the version of this program
@@ -36,6 +39,9 @@ Commands:
 
 Connection (one of them):
   --demo              built-in demo car, warm and on the road (a truck with j1939)
+  --demo-pack PACK    demo car from a vehicle pack, a built-in pack id or a pack
+                      file (implies --demo); see docs/wiki/Demo-car.md
+  --demo-seed N|random   seed of the pack run, a decimal number or random
   --tcp HOST[:PORT]   Wi-Fi adapter, port 35000 if left out
   --enet HOST|auto    network cable: BMW ENET (HSFZ) or DoIP, auto finds the car
   --can SPEC          raw CAN interface: j2534:<driver.dll>, slcan:COM5, socketcan:can0,
@@ -88,6 +94,11 @@ Options:
                       --address)
   --address ADDR      kkl, tp20: open one control unit, hex address (01, 03, 15)
   --groups N,N,...    kkl, tp20: measuring groups to read from --address (decimal)
+  -o FILE, --out FILE pack-from-recording: write the pack to FILE
+  --include-vin       pack-from-recording: keep the VIN of the recording in the
+                      pack; otherwise the last six characters become 000000 and
+                      the check digit is calculated again, because packs are
+                      meant to be shared
   -v                  log every command sent to the adapter
 
 Options of mcp (what the tools return goes to the AI you chose):

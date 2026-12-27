@@ -62,6 +62,10 @@ pub(crate) struct Options {
     pub seconds_given: bool,
     pub verbose: bool,
     pub demo: bool,
+    pub demo_pack: String,
+    pub demo_seed: String,
+    pub pack_out: String,
+    pub include_vin: bool,
     pub json: bool,
     pub fast_timing: bool,
     /// The car must never be asked over CAN.
@@ -111,6 +115,10 @@ impl Options {
             seconds_given: false,
             verbose: false,
             demo: false,
+            demo_pack: String::new(),
+            demo_seed: String::new(),
+            pack_out: String::new(),
+            include_vin: false,
             json: false,
             fast_timing: false,
             no_can: false,
@@ -235,6 +243,20 @@ impl Options {
                     o.groups = group_list(&argv[i])?;
                 }
                 "--demo" => o.demo = true,
+                "--demo-pack" if has_value => {
+                    i += 1;
+                    o.demo_pack = argv[i].to_string();
+                    o.demo = true;
+                }
+                "--demo-seed" if has_value => {
+                    i += 1;
+                    o.demo_seed = argv[i].to_string();
+                }
+                "-o" | "--out" if has_value => {
+                    i += 1;
+                    o.pack_out = argv[i].to_string();
+                }
+                "--include-vin" => o.include_vin = true,
                 "--json" => o.json = true,
                 "-v" => o.verbose = true,
                 "--help" | "-h" => o.help = true,

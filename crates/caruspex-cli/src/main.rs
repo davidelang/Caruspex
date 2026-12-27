@@ -241,7 +241,9 @@ fn run(argv: &[String]) -> i32 {
     }
     // Only `report` and `log` take a file name and `enet` an address;
     // elsewhere it stays an unknown option.
-    if !["report", "log", "enet"].contains(&command.as_str()) && !opt.output.is_empty() {
+    if !["report", "log", "enet", "pack-from-recording"].contains(&command.as_str())
+        && !opt.output.is_empty()
+    {
         say(&format!("Unknown option: {}\n\n{USAGE}", opt.output));
         return 1;
     }
@@ -268,6 +270,7 @@ fn run(argv: &[String]) -> i32 {
         "kkl" => return commands::kkl(&opt),
         "tp20" => return commands::tp20(&opt),
         "j1939" => return j1939::command(&opt),
+        "pack-from-recording" => return pack_from_recording(&opt),
         _ => {}
     }
     const KNOWN: [&str; 15] = [
@@ -409,11 +412,33 @@ fn run(argv: &[String]) -> i32 {
         // Ten minutes after ignition on: the engine is warm and the demo car
         // is out on its drive cycle, so the live values say something.
         let origin = Instant::now();
-        let options = caruspex_demo::DemoOptions {
+        let mut options = caruspex_demo::DemoOptions {
             clock: Some(Arc::new(move || 600.0 + origin.elapsed().as_secs_f64())),
             ..Default::default()
         };
-        Ok(Box::new(caruspex_demo::DemoTransport::new(options)))
+        if !opt.demo_pack.is_empty() {
+            match caruspex_demo::VehiclePack::load(&opt.demo_pack) {
+                Ok(pack) => {
+                    protocol_order = pack.protocol().number().to_string();
+                    options.pack = Some(pack);
+                }
+                Err(error) => return fail(&error, 2),
+            }
+        }
+        if !opt.demo_seed.is_empty() {
+            match caruspex_demo::DemoSeed::parse(&opt.demo_seed) {
+                Ok(seed) => options.seed = Some(seed),
+                Err(error) => return fail(&error, 2),
+            }
+        }
+        let demo = caruspex_demo::DemoTransport::new(options);
+        if let Some(error) = demo.seed_error() {
+            return fail(error, 2);
+        }
+        if let Some(seed) = demo.resolved_seed() {
+            eprintln!("demo pack seed {seed}");
+        }
+        Ok(Box::new(demo))
     } else if !opt.can_spec.is_empty() {
         open_can_interface(&opt.can_spec, &open_serial).map(|t| Box::new(t) as Box<dyn Transport>)
     } else if !opt.enet.is_empty() {
@@ -560,4 +585,62 @@ fn main() {
     let code = run(&argv);
     out::flush();
     std::process::exit(code);
+}
+
+fn pack_from_recording(opt: &args::Options) -> i32 {
+    if opt.output.is_empty() {
+        say("pack-from-recording needs a recording file\n");
+        return 1;
+    }
+    let recording = match caruspex_record::load_recording(&opt.output) {
+        Ok(recording) => recording,
+        Err(error) => {
+            say(&format!("{error}\n"));
+            return 2;
+        }
+    };
+    let events: Vec<caruspex_demo::pack::DistillEvent> = recording
+        .events
+        .iter()
+        .map(|event| caruspex_demo::pack::DistillEvent {
+            t: event.t,
+            dir: match event.direction {
+                caruspex_record::recording::RecordedDirection::Tx => {
+                    caruspex_demo::pack::DistillDir::Tx
+                }
+                caruspex_record::recording::RecordedDirection::Rx => {
+                    caruspex_demo::pack::DistillDir::Rx
+                }
+                caruspex_record::recording::RecordedDirection::Note => {
+                    caruspex_demo::pack::DistillDir::Note
+                }
+            },
+            data: event.data.clone(),
+        })
+        .collect();
+    match caruspex_demo::pack::distill(
+        &recording.protocol_id,
+        &events,
+        caruspex_demo::pack::DistillOptions {
+            include_vin: opt.include_vin,
+        },
+    ) {
+        Ok((json, summary)) => {
+            let out = if opt.pack_out.is_empty() {
+                format!("{}.pack.json", opt.output)
+            } else {
+                opt.pack_out.clone()
+            };
+            if let Err(error) = std::fs::write(&out, json) {
+                say(&format!("{out}: {error}\n"));
+                return 2;
+            }
+            say(&format!("{summary}\nwrote {out}\n"));
+            0
+        }
+        Err(error) => {
+            say(&format!("{error}\n"));
+            2
+        }
+    }
 }
