@@ -593,6 +593,7 @@ pub fn run() {
             commands::vehicle_recalls,
             commands::vehicle_defects,
             commands::vehicle_anatomy,
+            commands::fire_trigger,
             commands::decode_vin,
             commands::match_vin,
         ])

@@ -2370,3 +2370,10 @@ mod file_name_tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
+
+/// Fires a manual trigger by name, for example "tripEnded" or "fitNow".
+/// It raises the same kind of event as the lifecycle events.
+#[tauri::command]
+pub(crate) fn fire_trigger(state: State<'_, AppState>, name: String) {
+    job(&state, Job::FireTrigger(name));
+}

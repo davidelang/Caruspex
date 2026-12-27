@@ -66,10 +66,14 @@ pub(crate) enum Kind {
     Foreground {
         on: bool,
     },
+    /// Fired by hand. The name is the event it stands for, for example
+    /// "tripEnded" or "fitNow".
+    Manual {
+        name: String,
+    },
 }
 
 impl Kind {
-    #[cfg(test)]
     pub(crate) fn name(&self) -> &'static str {
         match self {
             Kind::AppStart => "appStart",
@@ -83,6 +87,7 @@ impl Kind {
             Kind::LiveStart => "liveStart",
             Kind::LiveStop => "liveStop",
             Kind::Foreground { .. } => "foreground",
+            Kind::Manual { .. } => "manual",
         }
     }
 }
@@ -131,7 +136,7 @@ impl Triggers {
             Kind::LiveStart => self.live = true,
             Kind::LiveStop => self.live = false,
             Kind::Foreground { on } => self.foreground = Some(on),
-            Kind::AppStart => {}
+            Kind::AppStart | Kind::Manual { .. } => {}
         }
         let event = Event {
             seq: self.seq,
@@ -652,20 +657,96 @@ impl super::Worker {
         if let Some(next) = self.runner.next_trip() {
             self.trips.continue_numbering(next);
         }
+        let mut manuals = Vec::new();
+        let mut lifecycle = Vec::new();
         for event in self.triggers.drain() {
             if event.kind == Kind::AppStart {
                 self.resume_trigger_actions();
+            }
+            if let Kind::Connected { again } = event.kind
+                && !again
+                && matches!(event.source, Source::Demo | Source::Replay)
+                && let Some(folder) = self.runner.folder.as_deref()
+                && let Err(error) = reset_demo_calibration(folder)
+            {
+                eprintln!("trigger: demo calibration state not reset: {error}");
+            }
+            if let Kind::Manual { name } = &event.kind {
+                if name == "tripEnded" || name == "endTrip" {
+                    self.trips.end("manual", event.at_ms);
+                }
+                manuals.push((name.clone(), event.clone()));
+            } else {
+                lifecycle.push(event.clone());
             }
             self.trips.on_event(&event);
         }
         let ended = self.trips.take_ended();
         #[cfg(test)]
         self.ended_for_test.extend(ended.iter().cloned());
+        let config = match self.runner.folder.as_deref() {
+            Some(folder) => load_trigger_config(folder),
+            None => TriggerConfig::default(),
+        };
+        let registered = self.runner.actions();
+        let context = |source: Source| Context {
+            source,
+            foreground: self.foreground,
+            calibration_enabled: config.calibration_enabled,
+        };
+        // TripEnded: the registered actions, plus those user-defined
+        // triggers attach to tripEnded, through the gates. Each ended trip
+        // is judged by its own source.
         for trip in &ended {
+            let ctx = context(trip.source);
+            let mut chosen: Vec<&RegisteredAction> = registered
+                .iter()
+                .filter(|a| gates_allow(&config, a.name, &ctx))
+                .collect();
+            for name in user_actions_for(&config, "tripEnded", &ctx) {
+                if let Some(action) = registered.iter().find(|a| a.name == name)
+                    && !chosen.iter().any(|a| a.name == action.name)
+                {
+                    chosen.push(action);
+                }
+            }
+            let actions = copy_actions(&chosen);
             self.runner.note_trip(trip.trip);
+            self.runner.queue(std::slice::from_ref(trip), &actions);
         }
-        self.runner.queue(&ended, registered_actions());
+        // User-defined triggers add actions for the other lifecycle events,
+        // whether or not a trip ended.
+        for event in &lifecycle {
+            let ctx = context(event.source);
+            let wanted = user_actions_for(&config, event.kind.name(), &ctx);
+            let actions = actions_named(registered, &wanted);
+            if !actions.is_empty() {
+                self.runner.queue_once(&event_work(event), &actions);
+            }
+        }
+        // A manual trigger that names an action runs it even without a trip end.
+        for (name, event) in &manuals {
+            if name != "tripEnded" && name != "endTrip" {
+                let ctx = context(event.source);
+                let mut wanted = user_actions_for(&config, name, &ctx);
+                if registered.iter().any(|a| a.name == name) {
+                    wanted.push(name.clone());
+                }
+                wanted.retain(|w| gates_allow(&config, w, &ctx));
+                let actions = actions_named(registered, &wanted);
+                if !actions.is_empty() {
+                    self.runner.queue_once(&event_work(event), &actions);
+                }
+            }
+        }
         self.start_trigger_actions();
+    }
+
+    /// Raises a manual trigger. It is queued like a lifecycle event.
+    pub(super) fn fire_manual_trigger(&mut self, name: &str) {
+        self.raise_trigger(Kind::Manual {
+            name: name.to_string(),
+        });
     }
 
     /// App start: unfinished trip actions from the last run are run again.
@@ -879,6 +960,41 @@ mod trip_tests {
     }
 }
 
+/// The registered actions whose names are in `names`, each once.
+fn actions_named(registered: &[RegisteredAction], names: &[String]) -> Vec<RegisteredAction> {
+    let mut chosen: Vec<&RegisteredAction> = Vec::new();
+    for name in names {
+        if let Some(action) = registered.iter().find(|a| a.name == name)
+            && !chosen.iter().any(|a| a.name == action.name)
+        {
+            chosen.push(action);
+        }
+    }
+    copy_actions(&chosen)
+}
+
+fn copy_actions(actions: &[&RegisteredAction]) -> Vec<RegisteredAction> {
+    actions
+        .iter()
+        .map(|a| RegisteredAction {
+            name: a.name,
+            run: a.run,
+        })
+        .collect()
+}
+
+/// The work of an action attached to one lifecycle or manual event, in the
+/// shape an action gets. The runner gives it a number of its own.
+fn event_work(event: &Event) -> TripEnded {
+    TripEnded {
+        car: event.car.clone(),
+        trip: event.seq,
+        source: event.source,
+        reason: event.kind.name(),
+        at_ms: event.at_ms,
+    }
+}
+
 /// An action registered in code. It runs on a background thread, never in
 /// the polling tick, and gets the folder where trigger state is kept.
 pub(crate) type ActionFn = fn(&TripEnded, Option<&Path>) -> Result<(), String>;
@@ -914,6 +1030,8 @@ struct PendingFile {
     completed: Vec<String>,
     /// The trip number the next trip gets at least, over all runs.
     next_trip: u64,
+    /// The number the next lifecycle or manual event work gets.
+    next_event: u64,
 }
 
 /// The pending file, or why it cannot be used.
@@ -1102,6 +1220,9 @@ pub(crate) struct Runner {
     running: Arc<AtomicBool>,
     /// Held while the pending file is read and written.
     lock: Arc<Mutex<()>>,
+    /// Actions registered for a test, used instead of `registered_actions`.
+    #[cfg(test)]
+    test_actions: Option<&'static [RegisteredAction]>,
 }
 
 impl Default for Runner {
@@ -1110,6 +1231,8 @@ impl Default for Runner {
             folder: None,
             running: Arc::new(AtomicBool::new(false)),
             lock: Arc::new(Mutex::new(())),
+            #[cfg(test)]
+            test_actions: None,
         }
     }
 }
@@ -1120,6 +1243,10 @@ impl Runner {
     }
 
     fn actions(&self) -> &'static [RegisteredAction] {
+        #[cfg(test)]
+        if let Some(actions) = self.test_actions {
+            return actions;
+        }
         registered_actions()
     }
 
@@ -1131,7 +1258,9 @@ impl Runner {
         let file = pending_for_change(&pending_path(folder))?;
         let mut next = file.next_trip;
         for item in &file.pending {
-            next = next.max(item.trip + 1);
+            if !item.key.starts_with("event|") {
+                next = next.max(item.trip + 1);
+            }
         }
         Some(next)
     }
@@ -1162,6 +1291,17 @@ impl Runner {
 
     /// Queues the actions of ended trips, keyed (source, car, trip, kind, action).
     fn queue(&self, ended: &[TripEnded], actions: &[RegisteredAction]) {
+        self.add(ended, actions, false);
+    }
+
+    /// Queues the actions of one lifecycle or manual event. Each firing gets
+    /// a number of its own, so firing the same manual trigger again runs its
+    /// action again, while work left unfinished is still finished only once.
+    fn queue_once(&self, event: &TripEnded, actions: &[RegisteredAction]) {
+        self.add(std::slice::from_ref(event), actions, true);
+    }
+
+    fn add(&self, ended: &[TripEnded], actions: &[RegisteredAction], once: bool) {
         let Some(folder) = self.folder.as_deref() else {
             return;
         };
@@ -1178,10 +1318,26 @@ impl Runner {
             return;
         };
         for trip in ended {
-            file.next_trip = file.next_trip.max(trip.trip + 1);
-            let number = trip.trip;
+            let number = if once {
+                let n = file.next_event + 1;
+                file.next_event = n;
+                n
+            } else {
+                file.next_trip = file.next_trip.max(trip.trip + 1);
+                trip.trip
+            };
             for action in actions {
-                let key = format!("{}|{}", trip.key(), action.name);
+                let key = if once {
+                    format!(
+                        "event|{}|{}|{}|{number}|{}",
+                        trip.source.name(),
+                        trip.car,
+                        trip.reason,
+                        action.name
+                    )
+                } else {
+                    format!("{}|{}", trip.key(), action.name)
+                };
                 if file.completed.contains(&key) || file.pending.iter().any(|p| p.key == key) {
                     continue;
                 }
@@ -1312,10 +1468,257 @@ mod runner_tests {
     }
 }
 
+/// A condition of a user-defined trigger or gate.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub(crate) struct Condition {
+    /// "vehicle", "demo" or "replay". Empty: any source.
+    pub(crate) source: String,
+    /// Only while the app is in the foreground (true) or in the background (false).
+    pub(crate) foreground: Option<bool>,
+    /// Only while calibration is enabled (true) or off (false).
+    pub(crate) calibration_enabled: Option<bool>,
+}
+
+/// A trigger the user defined: an event, optional conditions, and an action.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub(crate) struct UserTrigger {
+    pub(crate) event: String,
+    pub(crate) conditions: Vec<Condition>,
+    pub(crate) action: String,
+}
+
+/// A gate: conditions that decide whether an action runs.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub(crate) struct Gate {
+    pub(crate) action: String,
+    pub(crate) conditions: Vec<Condition>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub(crate) struct TriggerConfig {
+    pub(crate) calibration_enabled: bool,
+    pub(crate) triggers: Vec<UserTrigger>,
+    pub(crate) gates: Vec<Gate>,
+}
+
+impl Default for TriggerConfig {
+    fn default() -> Self {
+        Self {
+            calibration_enabled: true,
+            triggers: Vec::new(),
+            gates: Vec::new(),
+        }
+    }
+}
+
+/// Reads triggers.json. A missing file means no user-defined triggers. A
+/// damaged file is kept next to it as triggers.json.damaged and reported;
+/// a file that cannot be opened right now is reported. Both give no
+/// user-defined triggers.
+pub(crate) fn load_trigger_config(folder: &Path) -> TriggerConfig {
+    let path = folder.join("triggers.json");
+    match std::fs::read(&path) {
+        Ok(bytes) => match serde_json::from_slice(&bytes) {
+            Ok(config) => config,
+            Err(error) => {
+                keep_damaged_file(&path, &error.to_string());
+                TriggerConfig::default()
+            }
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => TriggerConfig::default(),
+        Err(e) => {
+            eprintln!("{}: {e}", path.display());
+            TriggerConfig::default()
+        }
+    }
+}
+
+/// What the conditions can look at.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Context {
+    pub(crate) source: Source,
+    pub(crate) foreground: bool,
+    pub(crate) calibration_enabled: bool,
+}
+
+fn condition_holds(condition: &Condition, ctx: &Context) -> bool {
+    if !condition.source.is_empty() && condition.source != ctx.source.name() {
+        return false;
+    }
+    if let Some(want) = condition.foreground
+        && want != ctx.foreground
+    {
+        return false;
+    }
+    if let Some(want) = condition.calibration_enabled
+        && want != ctx.calibration_enabled
+    {
+        return false;
+    }
+    true
+}
+
+/// Whether the gates of an action let it run. Every gate of that action
+/// must hold.
+pub(crate) fn gates_allow(config: &TriggerConfig, action: &str, ctx: &Context) -> bool {
+    config
+        .gates
+        .iter()
+        .filter(|gate| gate.action == action)
+        .all(|gate| gate.conditions.iter().all(|c| condition_holds(c, ctx)))
+}
+
+/// Actions a user-defined trigger asks for when \`event\` happens.
+pub(crate) fn user_actions_for(config: &TriggerConfig, event: &str, ctx: &Context) -> Vec<String> {
+    config
+        .triggers
+        .iter()
+        .filter(|t| t.event == event)
+        .filter(|t| t.conditions.iter().all(|c| condition_holds(c, ctx)))
+        .filter(|t| gates_allow(config, &t.action, ctx))
+        .map(|t| t.action.clone())
+        .collect()
+}
+
+/// The calibration state folder of a source. Demo and replay use their own
+/// folder, so they never read or write the real vehicle's calibration state.
+pub(crate) fn calibration_folder(folder: &Path, source: Source) -> PathBuf {
+    match source {
+        Source::Vehicle => folder.join("calibration"),
+        Source::Demo | Source::Replay => folder.join("calibration-demo"),
+    }
+}
+
+/// Starts a demo or replay run from the starting value: its calibration
+/// state is removed. The real vehicle's calibration state is not touched.
+pub(crate) fn reset_demo_calibration(folder: &Path) -> Result<(), String> {
+    let demo = calibration_folder(folder, Source::Demo);
+    if demo.exists() {
+        std::fs::remove_dir_all(&demo).map_err(|e| format!("{}: {e}", demo.display()))?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod user_trigger_tests {
+    use super::super::tests::Collect;
+    use super::super::{Job, Worker};
+    use super::*;
+    use crate::settings::AppSettings;
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
+
+    fn ctx(source: Source, foreground: bool, calibration: bool) -> Context {
+        Context {
+            source,
+            foreground,
+            calibration_enabled: calibration,
+        }
+    }
+
+    #[test]
+    fn user_defined_triggers_and_gates_decide_the_action() {
+        let config = TriggerConfig {
+            calibration_enabled: true,
+            triggers: vec![UserTrigger {
+                event: "fitNow".into(),
+                conditions: vec![Condition {
+                    source: "vehicle".into(),
+                    ..Condition::default()
+                }],
+                action: "generateCurve".into(),
+            }],
+            gates: vec![Gate {
+                action: "generateCurve".into(),
+                conditions: vec![Condition {
+                    calibration_enabled: Some(true),
+                    foreground: Some(true),
+                    ..Condition::default()
+                }],
+            }],
+        };
+        assert_eq!(
+            user_actions_for(&config, "fitNow", &ctx(Source::Vehicle, true, true)),
+            ["generateCurve"]
+        );
+        // Demo does not match the vehicle condition.
+        assert!(user_actions_for(&config, "fitNow", &ctx(Source::Demo, true, true)).is_empty());
+        // Gate: background blocks the action.
+        assert!(user_actions_for(&config, "fitNow", &ctx(Source::Vehicle, false, true)).is_empty());
+        // Gate: calibration off blocks the action.
+        assert!(!gates_allow(
+            &config,
+            "generateCurve",
+            &ctx(Source::Vehicle, true, false)
+        ));
+    }
+
+    #[test]
+    fn a_manual_end_trip_ends_the_open_trip() {
+        let sink = Arc::new(Collect::default());
+        let mut worker = Worker::new(sink, Arc::new(AtomicBool::new(false)));
+        worker.apply_settings(AppSettings::default());
+        worker.handle(Job::OpenDemo);
+        worker.ended_trips();
+        worker.handle(Job::FireTrigger("tripEnded".into()));
+        let ended = worker.ended_trips();
+        assert_eq!(ended.len(), 1, "{ended:?}");
+        assert_eq!(ended[0].reason, "manual");
+        let raised = worker.raised_triggers();
+        assert!(
+            raised.iter().any(|e| e.kind
+                == Kind::Manual {
+                    name: "tripEnded".into()
+                }),
+            "{raised:?}"
+        );
+    }
+
+    #[test]
+    fn a_demo_run_resets_demo_calibration_and_leaves_the_vehicle_state() {
+        let dir = PathBuf::from("/home/dlang/git/caruspex/.build-tmp")
+            .join(format!("triggers-demo-{}", std::process::id()));
+        if let Err(e) = std::fs::remove_dir_all(&dir)
+            && e.kind() != std::io::ErrorKind::NotFound
+        {
+            panic!("removing {}: {e}", dir.display());
+        }
+        std::fs::create_dir_all(dir.join("calibration")).expect("vehicle");
+        std::fs::write(dir.join("calibration").join("state.json"), "vehicle")
+            .expect("vehicle state");
+        std::fs::create_dir_all(dir.join("calibration-demo")).expect("demo");
+        std::fs::write(dir.join("calibration-demo").join("state.json"), "old demo")
+            .expect("demo state");
+
+        let sink = Arc::new(Collect::default());
+        let mut worker = Worker::new(sink, Arc::new(AtomicBool::new(false)));
+        worker.apply_settings(AppSettings::default());
+        worker.runner.keep_in(Some(dir.clone()));
+        worker.handle(Job::OpenDemo);
+        assert!(!dir.join("calibration-demo").exists());
+        assert_eq!(
+            std::fs::read_to_string(dir.join("calibration").join("state.json")).expect("vehicle"),
+            "vehicle"
+        );
+        let raised = worker.raised_triggers();
+        assert_eq!(raised[0].source, Source::Demo);
+        std::fs::remove_dir_all(&dir).expect("cleanup");
+    }
+}
+
 #[cfg(test)]
 mod review_tests {
+    use super::super::tests::Collect;
+    use super::super::{Job, Worker};
     use super::*;
     use crate::garage::damaged_copy;
+    use crate::settings::AppSettings;
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
 
     fn folder(name: &str) -> PathBuf {
         let dir = PathBuf::from("/home/dlang/git/caruspex/.build-tmp")
@@ -1403,6 +1806,25 @@ mod review_tests {
         );
         std::fs::remove_dir_all(&dir).expect("cleanup");
     }
+
+    #[test]
+    fn a_damaged_trigger_config_is_kept_and_gives_no_user_triggers() {
+        let dir = folder("damaged-config");
+        let path = dir.join("triggers.json");
+        std::fs::write(&path, "[").expect("write");
+        assert_eq!(load_trigger_config(&dir), TriggerConfig::default());
+        assert_eq!(
+            std::fs::read_to_string(damaged_copy(&path)).expect("damaged copy"),
+            "["
+        );
+        // A missing file is not damaged.
+        let empty = folder("missing-config");
+        assert_eq!(load_trigger_config(&empty), TriggerConfig::default());
+        assert!(!damaged_copy(&empty.join("triggers.json")).exists());
+        std::fs::remove_dir_all(&dir).expect("cleanup");
+        std::fs::remove_dir_all(&empty).expect("cleanup");
+    }
+
     #[test]
     fn a_pending_file_that_cannot_be_written_is_reported_and_nothing_runs() {
         use std::os::unix::fs::PermissionsExt;
@@ -1421,6 +1843,7 @@ mod review_tests {
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).expect("chmod");
         std::fs::remove_dir_all(&dir).expect("cleanup");
     }
+
     #[test]
     fn a_failed_action_and_an_unknown_action_stay_pending() {
         let dir = folder("failed");
@@ -1441,6 +1864,7 @@ mod review_tests {
         assert!(saved(&dir).pending.is_empty());
         std::fs::remove_dir_all(&dir).expect("cleanup");
     }
+
     #[test]
     fn trip_numbers_continue_after_earlier_runs() {
         let dir = folder("numbering");
@@ -1468,6 +1892,111 @@ mod review_tests {
         r.queue(&ended, &COUNT);
         assert!(!run_pending(&dir, &COUNT, &Mutex::new(())));
         assert_eq!(runs(&dir), 2);
+        std::fs::remove_dir_all(&dir).expect("cleanup");
+    }
+
+    /// Waits until the background thread has stopped.
+    fn wait_for_thread(worker: &Worker) {
+        for _ in 0..500 {
+            if !worker.runner.running.load(Ordering::SeqCst) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("background thread still running");
+    }
+
+    fn worker_with(dir: &Path) -> Worker {
+        let sink = Arc::new(Collect::default());
+        let mut worker = Worker::new(sink, Arc::new(AtomicBool::new(false)));
+        worker.apply_settings(AppSettings::default());
+        worker.runner.keep_in(Some(dir.to_path_buf()));
+        worker.runner.test_actions = Some(&COUNT);
+        worker
+    }
+
+    fn wait_for_runs(dir: &Path, n: usize) {
+        for _ in 0..200 {
+            if runs(dir) >= n && !saved_or_missing_pending(dir) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    fn saved_or_missing_pending(dir: &Path) -> bool {
+        match read_pending(&pending_path(dir)) {
+            PendingRead::Read(file) => !file.pending.is_empty(),
+            PendingRead::Damaged | PendingRead::Unreadable => true,
+        }
+    }
+
+    #[test]
+    fn a_manual_trigger_runs_its_action_each_time_it_is_fired() {
+        let dir = folder("manual");
+
+        let mut worker = worker_with(&dir);
+        worker.handle(Job::OpenDemo);
+        worker.handle(Job::FireTrigger("count".into()));
+        wait_for_runs(&dir, 1);
+        assert_eq!(runs(&dir), 1);
+        worker.handle(Job::FireTrigger("count".into()));
+        wait_for_runs(&dir, 2);
+        assert_eq!(runs(&dir), 2);
+        wait_for_thread(&worker);
+        std::fs::remove_dir_all(&dir).expect("cleanup");
+    }
+
+    #[test]
+    fn a_user_trigger_on_a_lifecycle_event_runs_without_a_trip_end() {
+        let dir = folder("lifecycle");
+
+        std::fs::write(
+            dir.join("triggers.json"),
+            r#"{ "triggers": [{ "event": "liveStart", "action": "count" }] }"#,
+        )
+        .expect("triggers.json");
+        let mut worker = worker_with(&dir);
+        worker.handle(Job::OpenDemo);
+        worker.handle(Job::StartLive(vec![0x0C]));
+        wait_for_runs(&dir, 1);
+        assert_eq!(runs(&dir), 1);
+        wait_for_thread(&worker);
+        std::fs::remove_dir_all(&dir).expect("cleanup");
+    }
+
+    #[test]
+    fn a_demo_reconnect_does_not_reset_the_demo_calibration_again() {
+        let dir = folder("demo-again");
+        let mut worker = worker_with(&dir);
+        worker.handle(Job::OpenDemo);
+        std::fs::create_dir_all(dir.join("calibration-demo")).expect("demo");
+        std::fs::write(dir.join("calibration-demo").join("state.json"), "this run").expect("state");
+        worker.raise_trigger(Kind::Connected { again: true });
+        worker.derive_trips();
+        wait_for_thread(&worker);
+        assert_eq!(
+            std::fs::read_to_string(dir.join("calibration-demo").join("state.json"))
+                .expect("state kept"),
+            "this run"
+        );
+        std::fs::remove_dir_all(&dir).expect("cleanup");
+    }
+
+    #[test]
+    fn a_demo_reset_that_fails_is_reported_and_does_not_stop_the_worker() {
+        let dir = folder("demo-fail");
+        // A file where the demo folder is expected: it cannot be removed as a folder.
+        std::fs::write(dir.join("calibration-demo"), "not a folder").expect("file");
+        let mut worker = worker_with(&dir);
+        worker.handle(Job::OpenDemo);
+        wait_for_thread(&worker);
+        assert!(dir.join("calibration-demo").is_file());
+        assert_eq!(
+            worker.raised_triggers().len(),
+            1,
+            "connected is still raised"
+        );
         std::fs::remove_dir_all(&dir).expect("cleanup");
     }
 }

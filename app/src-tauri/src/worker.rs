@@ -152,6 +152,8 @@ pub enum Job {
     SetForeground(bool),
     StartRecording(String),
     StopRecording,
+    /// Fires a manual trigger by name.
+    FireTrigger(String),
     ReadFaults,
     ClearFaults,
     ReadDetails,
@@ -1102,6 +1104,7 @@ impl Worker {
             }
             Job::StartRecording(path) => self.start_recording(&path),
             Job::StopRecording => self.stop_recording(),
+            Job::FireTrigger(name) => self.fire_manual_trigger(&name),
             Job::ReadFaults => self.refresh_status_and_faults(),
             Job::ClearFaults => self.clear_faults(),
             Job::ReadDetails => self.read_details(),
