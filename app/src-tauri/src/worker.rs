@@ -472,6 +472,8 @@ pub struct Worker {
     lookup_tables: caruspex_record::LookupTables,
     /// Lifecycle events raised for the trigger actions.
     triggers: triggers::Triggers,
+    /// Trips derived from the lifecycle events.
+    trips: triggers::Trips,
     /// The quiet-car stop is closing the connection (told apart from a close by hand).
     quiet_closing: bool,
     /// Control units the live values put into the extended diagnostic
@@ -630,6 +632,7 @@ impl Worker {
             user_pids_path: None,
             lookup_tables: caruspex_record::LookupTables::new(),
             triggers: triggers::Triggers::default(),
+            trips: triggers::Trips::default(),
             quiet_closing: false,
             sessions: ExtendedSessions::new(),
             equation_state: EquationState::new(),
@@ -840,6 +843,7 @@ impl Worker {
         .iter()
         .filter(|t| t.active)
         .filter_map(|t| t.next)
+        .chain(self.trip_grace_deadline())
         .min()
     }
 
@@ -880,6 +884,7 @@ impl Worker {
                 }
             }
             self.sync_triggers();
+            self.derive_trips();
             #[cfg(mobile)]
             self.keep_screen_on(self.measuring());
         }
@@ -948,6 +953,7 @@ impl Worker {
             self.reconnect_tick();
         }
         self.check_link();
+        self.trips.on_time(Self::trigger_now());
     }
 
     pub fn handle(&mut self, job: Job) {
@@ -966,6 +972,7 @@ impl Worker {
             self.sink.emit(event, payload);
         }
         self.sync_triggers();
+        self.derive_trips();
     }
 
     /// Runs one job or timer round. A panic in it (a decoder that trips
@@ -1156,6 +1163,8 @@ impl Worker {
     /// takes effect during a running measurement.
     pub fn apply_settings(&mut self, values: AppSettings) {
         self.settings = values;
+        self.trips
+            .set_grace_ms(self.settings.trip_grace_seconds.max(0) as u64 * 1000);
         if !self.settings.watch_faults {
             let unread = self.watch.switched_off();
             if unread {
