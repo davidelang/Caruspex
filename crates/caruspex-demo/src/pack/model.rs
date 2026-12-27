@@ -1,0 +1,334 @@
+//! The data of a vehicle pack, after loading and validation.
+
+use std::collections::BTreeMap;
+
+/// ELM327 protocol numbers a pack can speak.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Protocol {
+    J1850Pwm = 1,
+    J1850Vpw = 2,
+    Iso9141 = 3,
+    Kwp5Baud = 4,
+    KwpFast = 5,
+    Can11_500 = 6,
+    Can29_500 = 7,
+    Can11_250 = 8,
+    Can29_250 = 9,
+}
+
+impl Protocol {
+    pub fn from_number(n: i32) -> Option<Protocol> {
+        Some(match n {
+            1 => Protocol::J1850Pwm,
+            2 => Protocol::J1850Vpw,
+            3 => Protocol::Iso9141,
+            4 => Protocol::Kwp5Baud,
+            5 => Protocol::KwpFast,
+            6 => Protocol::Can11_500,
+            7 => Protocol::Can29_500,
+            8 => Protocol::Can11_250,
+            9 => Protocol::Can29_250,
+            _ => return None,
+        })
+    }
+
+    pub fn number(self) -> i32 {
+        self as i32
+    }
+
+    pub fn is_legacy(self) -> bool {
+        matches!(
+            self,
+            Protocol::J1850Pwm
+                | Protocol::J1850Vpw
+                | Protocol::Iso9141
+                | Protocol::Kwp5Baud
+                | Protocol::KwpFast
+        )
+    }
+
+    pub fn is_j1850(self) -> bool {
+        matches!(self, Protocol::J1850Pwm | Protocol::J1850Vpw)
+    }
+
+    pub fn is_kline(self) -> bool {
+        matches!(
+            self,
+            Protocol::Iso9141 | Protocol::Kwp5Baud | Protocol::KwpFast
+        )
+    }
+
+    pub fn is_can29(self) -> bool {
+        matches!(self, Protocol::Can29_500 | Protocol::Can29_250)
+    }
+
+    pub fn is_can11(self) -> bool {
+        matches!(self, Protocol::Can11_500 | Protocol::Can11_250)
+    }
+
+    /// The functional (broadcast) request header of this protocol.
+    pub fn functional_header(self) -> Vec<u8> {
+        match self {
+            Protocol::Can11_500 | Protocol::Can11_250 => vec![0x07, 0xDF],
+            Protocol::Can29_500 | Protocol::Can29_250 => vec![0x18, 0xDB, 0x33, 0xF1],
+            Protocol::J1850Pwm => vec![0x61, 0x6A, 0xF1],
+            Protocol::J1850Vpw | Protocol::Iso9141 => vec![0x68, 0x6A, 0xF1],
+            Protocol::Kwp5Baud | Protocol::KwpFast => vec![0xC1, 0x33, 0xF1],
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SeedChoice {
+    Fixed(u64),
+    Random,
+}
+
+/// How a runtime seed is chosen from outside the pack.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DemoSeed {
+    Fixed(u64),
+    Random,
+}
+
+impl DemoSeed {
+    /// Parses a seed written as a decimal number or "random".
+    pub fn parse(text: &str) -> Result<DemoSeed, String> {
+        let text = text.trim();
+        if text.eq_ignore_ascii_case("random") {
+            return Ok(DemoSeed::Random);
+        }
+        match text.parse::<u64>() {
+            Ok(n) => Ok(DemoSeed::Fixed(n)),
+            Err(_) => Err(format!(
+                "invalid seed {text:?}: expected a decimal number from 0 to 18446744073709551615 or \"random\""
+            )),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Encode {
+    U8,
+    U16,
+    U16Times4,
+    Percent,
+    I16,
+    U32,
+    Ascii,
+}
+
+#[derive(Clone, Debug)]
+pub enum Reply {
+    Bytes(Vec<u8>),
+    Signal {
+        prefix: Vec<u8>,
+        signal: String,
+        encode: Encode,
+    },
+    Negative(Vec<u8>),
+    NoData,
+    None,
+    Lines(Vec<String>),
+    Sequence {
+        replies: Vec<Reply>,
+        repeat: bool,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub struct RequestRule {
+    pub request: Vec<u8>,
+    pub header: Option<Vec<u8>>,
+    pub reply: Reply,
+    pub collision: Option<Collision>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Collision {
+    DataError,
+    Garbled,
+    Duplicate,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Mode01 {
+    pub supported: Vec<u8>,
+    pub no_data: Vec<u8>,
+    pub values: BTreeMap<u8, Reply>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Dtcs {
+    pub stored: Vec<String>,
+    pub pending: Vec<String>,
+    pub permanent: Vec<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Unit {
+    pub name: String,
+    pub request_header: Vec<u8>,
+    pub response_header: Vec<u8>,
+    pub functional: bool,
+    pub mode01: Mode01,
+    pub requests: Vec<RequestRule>,
+    pub dtcs: Dtcs,
+    pub collision: Option<Collision>,
+}
+
+#[derive(Clone, Debug)]
+pub enum Signal {
+    Const(f64),
+    Builtin(String),
+    Ramp {
+        from: f64,
+        to: f64,
+        seconds: f64,
+        repeat: bool,
+    },
+    Curve {
+        input: String,
+        points: Vec<(f64, f64)>,
+        step: bool,
+    },
+    Noise {
+        input: Option<String>,
+        amplitude: f64,
+        seed: Option<u64>,
+    },
+    Slosh {
+        input: Option<String>,
+        amplitude: f64,
+        period_s: f64,
+        seed: Option<u64>,
+        damping: f64,
+    },
+    Steps {
+        base: Option<Box<SignalOrName>>,
+        steps: Vec<(f64, f64)>,
+    },
+    Sequence {
+        values: Vec<f64>,
+        repeat: bool,
+    },
+    Hold {
+        signal: String,
+        seconds: f64,
+    },
+    /// A base signal followed by modifiers.
+    Chain {
+        base: Box<Signal>,
+        then: Vec<Modifier>,
+        clamp: Option<(f64, f64)>,
+        quantize: Option<f64>,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub enum SignalOrName {
+    Name(String),
+    Signal(Signal),
+}
+
+#[derive(Clone, Debug)]
+pub enum Modifier {
+    Curve {
+        points: Vec<(f64, f64)>,
+        step: bool,
+    },
+    Noise {
+        amplitude: f64,
+        seed: Option<u64>,
+    },
+    Slosh {
+        amplitude: f64,
+        period_s: f64,
+        seed: Option<u64>,
+        damping: f64,
+    },
+    Steps {
+        steps: Vec<(f64, f64)>,
+    },
+    Clamp(f64, f64),
+    Quantize(f64),
+}
+
+#[derive(Clone, Debug)]
+pub enum Trigger {
+    AtS(f64),
+    AtRequest(u64),
+    ChancePerRequest(f64),
+    RatePerMinute(f64),
+}
+
+#[derive(Clone, Debug)]
+pub enum Action {
+    Disconnect {
+        seconds: f64,
+    },
+    CableOff,
+    Dtc {
+        unit: String,
+        add_stored: Option<String>,
+        add_pending: Option<String>,
+        remove: Option<String>,
+    },
+    Silence {
+        unit: String,
+        seconds: f64,
+    },
+    Delay {
+        unit: String,
+        ms: f64,
+    },
+    SetSignal {
+        signal: String,
+        value: f64,
+    },
+    RawLine(String),
+}
+
+#[derive(Clone, Debug)]
+pub struct Event {
+    pub trigger: Trigger,
+    pub action: Action,
+    pub cooldown_s: f64,
+    pub max_times: Option<u32>,
+    pub after_s: f64,
+    pub before_s: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct VehiclePack {
+    pub id: String,
+    pub name: BTreeMap<String, String>,
+    pub seed: Option<SeedChoice>,
+    pub protocols: Vec<Protocol>,
+    pub battery_volts: f64,
+    pub vin: Option<String>,
+    pub bus_init: bool,
+    pub units: Vec<Unit>,
+    pub signals: BTreeMap<String, Signal>,
+    pub events: Vec<Event>,
+}
+
+impl VehiclePack {
+    pub fn protocol(&self) -> Protocol {
+        self.protocols[0]
+    }
+
+    pub fn display_name(&self, lang: &str) -> String {
+        self.name
+            .get(lang)
+            .or_else(|| self.name.get("en"))
+            .cloned()
+            .unwrap_or_else(|| self.id.clone())
+    }
+
+    /// The seed a run uses when nothing outside overrides it.
+    pub fn default_seed(&self) -> SeedChoice {
+        self.seed
+            .unwrap_or(SeedChoice::Fixed(super::random::fnv1a64(&self.id)))
+    }
+}

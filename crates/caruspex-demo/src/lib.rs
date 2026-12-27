@@ -59,6 +59,7 @@ pub mod a2;
 mod adapter;
 pub mod bmw;
 mod codec;
+pub mod pack;
 mod serial_sim;
 pub mod service;
 mod sim;
@@ -74,6 +75,7 @@ use caruspex_i18n::l;
 use caruspex_link::Transport;
 
 use adapter::Impl;
+pub use pack::{DemoSeed, VehiclePack, builtin, builtin_packs, resolve_seed};
 pub use serial_sim::{LineCounts, LineStats, LineTiming, SimulatedSerial};
 pub use service::DemoService;
 pub use unplugged::Unplugged;
@@ -183,6 +185,12 @@ pub struct DemoOptions {
     /// engine and battery. A caller that keeps a clone finds the value again
     /// after a new connection.
     pub service: DemoService,
+
+    /// A vehicle pack instead of the built-in car. `None`: built-in car.
+    pub pack: Option<std::sync::Arc<VehiclePack>>,
+
+    /// Overrides the pack seed. `None`: the pack setting or its default.
+    pub seed: Option<DemoSeed>,
 }
 
 impl Default for DemoOptions {
@@ -198,6 +206,8 @@ impl Default for DemoOptions {
             truck_odometer_mismatch: false,
             refuse_extended_session: false,
             service: DemoService::default(),
+            pack: None,
+            seed: None,
         }
     }
 }
@@ -268,6 +278,20 @@ impl DemoTransport {
     }
 }
 
+impl DemoTransport {
+    /// The seed resolved for this pack session, if a pack is loaded.
+    pub fn resolved_seed(&self) -> Option<u64> {
+        self.d.resolved_seed()
+    }
+
+    /// Why the seed could not be resolved, when CARUSPEX_DEMO_SEED is invalid.
+    /// A caller that starts a demo session reports this and does not use the
+    /// transport.
+    pub fn seed_error(&self) -> Option<&str> {
+        self.d.seed_error()
+    }
+}
+
 impl Default for DemoTransport {
     fn default() -> Self {
         DemoTransport::new(DemoOptions::default())
@@ -276,11 +300,13 @@ impl Default for DemoTransport {
 
 impl Transport for DemoTransport {
     fn is_demo_car(&self) -> bool {
+        // Pack transports are in-process simulations, never a real car.
+        // Writes stay guarded by the CAN checks in the link layer.
         !self.d.is_truck()
     }
 
     fn lost(&mut self) -> bool {
-        self.d.cable_off()
+        self.d.cable_off() || self.d.pack_lost()
     }
 
     fn write(&mut self, data: &[u8]) -> bool {

@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "id": "j1850-pwm-no-vin",
+  "seed": 42,
+  "name": { "de": "J1850 PWM ohne VIN", "en": "J1850 PWM without VIN" },
+  "protocol": "1",
+  "battery_volts": 14.1,
+  "vin": null,
+  "units": [
+    {
+      "name": "PCM",
+      "request_header": "616AF1",
+      "response_header": "416B10",
+      "functional": true,
+      "mode01": {
+        "supported": ["00", "01", "04", "05", "0B", "0C", "0D", "0F", "10", "11"],
+        "values": {
+          "0C": { "signal": "rpm", "encode": "u16*4" },
+          "0D": { "signal": "speed", "encode": "u8" },
+          "05": { "bytes": "5A" },
+          "04": { "bytes": "40" },
+          "0B": { "bytes": "63" },
+          "0F": { "bytes": "46" },
+          "10": { "bytes": "0113" },
+          "11": { "bytes": "20" }
+        }
+      },
+      "requests": [
+        { "request": "2216C1", "header": "C410F1",
+          "reply": { "prefix": "6216C1", "signal": "level", "encode": "u16" } }
+      ],
+      "dtcs": { "stored": ["P0171"], "pending": [], "permanent": [] }
+    }
+  ],
+  "signals": {
+    "rpm": { "builtin": "drive_cycle.rpm" },
+    "speed": { "builtin": "drive_cycle.speed" },
+    "level_base": { "ramp": { "from": 80, "to": 5, "seconds": 7200 } },
+    "level": {
+      "curve": { "input": "level_base", "points": [[0, 0], [10, 3], [50, 75], [100, 100]], "interp": "linear" },
+      "then": [
+        { "slosh": { "amplitude": 4, "period_s": 2.5 } },
+        { "steps": [{ "at_s": 1800, "value": 98 }] }
+      ]
+    }
+  },
+  "events": []
+}

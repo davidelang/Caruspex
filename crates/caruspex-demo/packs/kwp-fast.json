@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "kwp-fast",
+  "name": { "en": "KWP2000 fast init", "de": "KWP2000 Schnellstart" },
+  "protocol": "5",
+  "battery_volts": 13.9,
+  "vin": null,
+  "units": [
+    {
+      "name": "ECM",
+      "request_header": "C133F1",
+      "response_header": "83F110",
+      "functional": true,
+      "mode01": {
+        "supported": ["00", "01", "05", "0C", "0D", "2F"],
+        "values": {
+          "0C": { "bytes": "0FA0" },
+          "0D": { "bytes": "00" },
+          "05": { "bytes": "5A" },
+          "2F": { "bytes": "99" }
+        }
+      }
+    }
+  ]
+}

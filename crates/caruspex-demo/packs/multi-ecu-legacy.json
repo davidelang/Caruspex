@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "id": "multi-ecu-legacy",
+  "name": { "en": "Two units on J1850 VPW", "de": "Zwei Steuergeraete auf J1850 VPW" },
+  "protocol": "2",
+  "vin": null,
+  "units": [
+    {
+      "name": "PCM",
+      "request_header": "686AF1",
+      "response_header": "486B10",
+      "functional": true,
+      "mode01": {
+        "supported": ["00", "0C", "0D"],
+        "values": {
+          "0C": { "bytes": "0FA0" },
+          "0D": { "bytes": "10" }
+        }
+      }
+    },
+    {
+      "name": "TCM",
+      "request_header": "686AF1",
+      "response_header": "486B18",
+      "functional": true,
+      "collision": "data_error",
+      "mode01": {
+        "supported": ["00", "0D"],
+        "values": {
+          "0D": { "bytes": "10" }
+        }
+      }
+    }
+  ]
+}

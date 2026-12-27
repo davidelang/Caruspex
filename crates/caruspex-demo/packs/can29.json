@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "can29",
+  "name": { "en": "CAN 29 bit", "de": "CAN 29 Bit" },
+  "protocol": "7",
+  "battery_volts": 14.0,
+  "vin": "YCXDE15C7MC048217",
+  "units": [
+    {
+      "name": "ECM",
+      "request_header": "18DA10F1",
+      "response_header": "18DAF110",
+      "functional": true,
+      "mode01": {
+        "supported": ["00", "01", "0C", "0D", "2F"],
+        "values": {
+          "0C": { "signal": "rpm", "encode": "u16*4" },
+          "0D": { "signal": "speed", "encode": "u8" },
+          "2F": { "bytes": "80" }
+        }
+      }
+    }
+  ],
+  "signals": {
+    "rpm": { "builtin": "drive_cycle.rpm" },
+    "speed": { "builtin": "drive_cycle.speed" }
+  }
+}

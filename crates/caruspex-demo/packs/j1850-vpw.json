@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "id": "j1850-vpw",
+  "name": { "en": "J1850 VPW", "de": "J1850 VPW" },
+  "protocol": "2",
+  "battery_volts": 13.8,
+  "vin": "1G1YY22G965104321",
+  "units": [
+    {
+      "name": "PCM",
+      "request_header": "686AF1",
+      "response_header": "486B10",
+      "functional": true,
+      "mode01": {
+        "supported": ["00", "01", "05", "0C", "0D", "2F"],
+        "values": {
+          "0C": { "signal": "rpm", "encode": "u16*4" },
+          "0D": { "signal": "speed", "encode": "u8" },
+          "05": { "bytes": "5A" },
+          "2F": { "bytes": "80" }
+        }
+      },
+      "dtcs": { "stored": [], "pending": [], "permanent": [] }
+    }
+  ],
+  "signals": {
+    "rpm": { "builtin": "drive_cycle.rpm" },
+    "speed": { "builtin": "drive_cycle.speed" }
+  }
+}

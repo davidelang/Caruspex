@@ -11,6 +11,8 @@ authors.workspace = true
 [dependencies]
 caruspex-i18n.workspace = true
 caruspex-link.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

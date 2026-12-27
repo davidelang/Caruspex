@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "iso9141-no-vin",
+  "name": { "en": "ISO 9141-2 without VIN", "de": "ISO 9141-2 ohne VIN" },
+  "protocol": "3",
+  "battery_volts": 13.6,
+  "vin": null,
+  "units": [
+    {
+      "name": "ECM",
+      "request_header": "686AF1",
+      "response_header": "486B10",
+      "functional": true,
+      "mode01": {
+        "supported": ["00", "01", "05", "0C", "0D"],
+        "values": {
+          "0C": { "bytes": "0FA0" },
+          "0D": { "bytes": "00" },
+          "05": { "bytes": "5A" }
+        }
+      }
+    }
+  ]
+}

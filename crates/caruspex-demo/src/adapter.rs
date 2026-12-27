@@ -16,6 +16,7 @@ mod at;
 mod extended;
 mod j1939;
 mod obd;
+mod pack;
 mod uds;
 
 use uds::{Bus, UdsUnit, is_uds_service, make_uds_units};
@@ -232,6 +233,22 @@ pub(crate) struct Impl {
     stn_rate: u32,  // STN: STPBR, 0 for the rate of the protocol
     jhf: bool,      // ATJHF: J1939 header formatting
     js: bool,       // ATJS: J1939 bytes as typed (ATJE reverses requests)
+
+    // Vehicle pack, when one is loaded instead of the built-in car.
+    pub(crate) pack: Option<crate::pack::PackRuntime>,
+    pack_header: Vec<u8>,
+    pack_header_set: bool,
+    resolved_seed: Option<u64>,
+    seed_error: Option<String>,
+}
+
+/// The seed of a pack when CARUSPEX_DEMO_SEED is not consulted: the pack's
+/// own setting, or the seed derived from its id.
+fn pack_seed_without_environment(pack: &crate::pack::VehiclePack) -> u64 {
+    match pack.default_seed() {
+        crate::pack::SeedChoice::Fixed(n) => n,
+        crate::pack::SeedChoice::Random => crate::pack::random::os_seed(),
+    }
 }
 
 impl Impl {
@@ -239,7 +256,10 @@ impl Impl {
         let profile = profile_for(options.adapter);
         let options_vehicle = options.vehicle;
         let odometer_mismatch = options.truck_odometer_mismatch;
-        Impl {
+        let pack_choice = options.pack.clone();
+        let seed_override = options.seed;
+        let engine_start = options.engine_start_seconds;
+        let mut built = Impl {
             options,
             profile,
             origin: Instant::now(),
@@ -289,7 +309,38 @@ impl Impl {
             stn_rate: 0,
             jhf: true,
             js: false,
+            pack: None,
+            pack_header: Vec::new(),
+            pack_header_set: false,
+            resolved_seed: None,
+            seed_error: None,
+        };
+        if let Some(pack) = pack_choice {
+            match crate::pack::resolve_seed(&pack, seed_override, None) {
+                Ok(seed) => {
+                    built.resolved_seed = Some(seed);
+                    built.pack = Some(pack::new_runtime(pack, seed, engine_start));
+                }
+                Err(message) => {
+                    // Only an invalid CARUSPEX_DEMO_SEED gets here. The pack
+                    // runs with its own seed setting, and the caller reports
+                    // the error from seed_error() instead of using it.
+                    built.seed_error = Some(message);
+                    let seed = pack_seed_without_environment(&pack);
+                    built.resolved_seed = Some(seed);
+                    built.pack = Some(pack::new_runtime(pack, seed, engine_start));
+                }
+            }
         }
+        built
+    }
+
+    pub(crate) fn resolved_seed(&self) -> Option<u64> {
+        self.resolved_seed
+    }
+
+    pub(crate) fn seed_error(&self) -> Option<&str> {
+        self.seed_error.as_deref()
     }
 
     fn now(&self) -> f64 {
@@ -358,6 +409,9 @@ impl Impl {
         self.auto_search = true;
         self.active = false;
         self.header = 0x7DF;
+        // ATZ and ATD restore the default header, for a pack as well.
+        self.pack_header.clear();
+        self.pack_header_set = false;
         self.receive_filter = -1;
         self.can_filter = -1;
         self.can_mask = 0x7FF;
@@ -438,6 +492,9 @@ impl Impl {
     // ---- OBD requests ----------------------------------------------------
 
     fn obd_request(&mut self, hex: &str) -> Response {
+        if self.pack.is_some() {
+            return self.pack_obd_request(hex);
+        }
         if self.is_truck() {
             // The truck speaks J1939 only.
             return Response::new(&["NO DATA"], 120.0);

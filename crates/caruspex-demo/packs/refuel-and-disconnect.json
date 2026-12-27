@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "id": "refuel-and-disconnect",
+  "seed": 7,
+  "name": { "en": "Refuel and disconnect", "de": "Tanken und Verbindungsabbruch" },
+  "protocol": "6",
+  "vin": "YCXDE15C7MC048217",
+  "units": [
+    {
+      "name": "ECM",
+      "request_header": "7E0",
+      "response_header": "7E8",
+      "functional": true,
+      "mode01": {
+        "supported": ["00", "0C", "0D", "2F"],
+        "values": {
+          "0C": { "signal": "rpm", "encode": "u16*4" },
+          "0D": { "signal": "speed", "encode": "u8" },
+          "2F": { "signal": "fuel", "encode": "percent" }
+        }
+      }
+    }
+  ],
+  "signals": {
+    "rpm": { "builtin": "drive_cycle.rpm" },
+    "speed": { "builtin": "drive_cycle.speed" },
+    "fuel": {
+      "ramp": { "from": 40, "to": 20, "seconds": 3600 },
+      "then": [
+        { "slosh": { "amplitude": 3, "period_s": 2.0 } },
+        { "steps": [{ "at_s": 600, "value": 95 }] }
+      ]
+    }
+  },
+  "events": [
+    { "at_s": 300, "disconnect": { "seconds": 5 } }
+  ]
+}

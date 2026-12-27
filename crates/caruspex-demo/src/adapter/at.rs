@@ -24,7 +24,13 @@ impl Impl {
     }
 
     fn describe_protocol(&self) -> String {
-        let shown = if self.active { 6 } else { self.protocol };
+        let shown = if self.pack_active() {
+            self.pack_shown_protocol()
+        } else if self.active {
+            6
+        } else {
+            self.protocol
+        };
         if !self.auto_search {
             return protocol_description(shown).to_string();
         }
@@ -289,11 +295,21 @@ impl Impl {
             return self.ok(V10);
         }
         if let Some(value) = hex_arg(c, "SH", 3).or_else(|| hex_arg(c, "SH", 6)) {
+            if self.pack_active() {
+                let digits = after(c, 2);
+                self.pack_set_header(digits);
+                self.header = value & 0x7FF;
+                return Response::new(&["OK"], 2.0);
+            }
             // With xxyyzz only the low 11 bits matter on an 11 bit bus.
             self.header = value & 0x7FF;
             return Response::new(&["OK"], 2.0);
         }
         if hex_arg(c, "SH", 8).is_some() {
+            if self.pack_active() {
+                self.pack_set_header(after(c, 2));
+                return Response::new(&["OK"], 2.0);
+            }
             if !self.supports(V20) {
                 return self.unknown();
             }
@@ -307,7 +323,13 @@ impl Impl {
             return Response::one(self.describe_protocol(), 2.0);
         }
         if c == "DPN" {
-            let shown = if self.active { 6 } else { self.protocol };
+            let shown = if self.pack_active() {
+                self.pack_shown_protocol()
+            } else if self.active {
+                6
+            } else {
+                self.protocol
+            };
             let text = format!(
                 "{}{}",
                 if self.auto_search { "A" } else { "" },
@@ -321,6 +343,9 @@ impl Impl {
         }
         if c == "RV" {
             // Measured at pin 16, a little below the battery itself.
+            if let Some(volts) = self.pack_battery() {
+                return Response::one(format!("{volts:.1}V"), 3.0);
+            }
             let s = self.sample(self.now());
             return Response::one(format!("{:.1}V", s.battery - 0.05), 3.0);
         }

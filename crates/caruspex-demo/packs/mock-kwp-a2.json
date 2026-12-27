@@ -1,0 +1,524 @@
+{
+  "format": 1,
+  "id": "mock-kwp-a2",
+  "name": {
+    "en": "mock_elm327.py KWP fast car",
+    "de": "mock_elm327.py KWP-Fahrzeug"
+  },
+  "protocol": "5",
+  "vin": null,
+  "units": [
+    {
+      "name": "engine",
+      "request_header": "C133F1",
+      "response_header": "83F110",
+      "functional": true,
+      "mode01": {
+        "supported": [
+          "00",
+          "01",
+          "03",
+          "04",
+          "05",
+          "06",
+          "07",
+          "0B",
+          "0C",
+          "0D",
+          "0E",
+          "0F",
+          "10",
+          "11",
+          "13",
+          "14",
+          "15",
+          "1C",
+          "1F",
+          "21",
+          "24",
+          "2F",
+          "30",
+          "31",
+          "33",
+          "3C",
+          "42",
+          "44",
+          "46",
+          "49",
+          "4D",
+          "4E",
+          "51",
+          "5C",
+          "5E",
+          "67",
+          "68",
+          "70",
+          "7F",
+          "A6"
+        ],
+        "values": {
+          "01": {
+            "bytes": "8107E100"
+          },
+          "03": {
+            "bytes": "0200"
+          },
+          "04": {
+            "bytes": "45"
+          },
+          "05": {
+            "bytes": "5A"
+          },
+          "06": {
+            "bytes": "80"
+          },
+          "07": {
+            "bytes": "85"
+          },
+          "0B": {
+            "bytes": "63"
+          },
+          "0C": {
+            "bytes": "0FA0"
+          },
+          "0D": {
+            "bytes": "00"
+          },
+          "0E": {
+            "bytes": "8C"
+          },
+          "0F": {
+            "bytes": "37"
+          },
+          "10": {
+            "bytes": "0113"
+          },
+          "11": {
+            "bytes": "1F"
+          },
+          "13": {
+            "bytes": "33"
+          },
+          "14": {
+            "bytes": "6E80"
+          },
+          "15": {
+            "bytes": "A0FF"
+          },
+          "1C": {
+            "bytes": "06"
+          },
+          "1F": {
+            "bytes": "0258"
+          },
+          "21": {
+            "bytes": "0000"
+          },
+          "24": {
+            "bytes": "80004000"
+          },
+          "2F": {
+            "bytes": "99"
+          },
+          "30": {
+            "bytes": "12"
+          },
+          "31": {
+            "bytes": "04D2"
+          },
+          "33": {
+            "bytes": "62"
+          },
+          "3C": {
+            "bytes": "1388"
+          },
+          "42": {
+            "bytes": "36B0"
+          },
+          "44": {
+            "bytes": "8000"
+          },
+          "46": {
+            "bytes": "2D"
+          },
+          "49": {
+            "bytes": "26"
+          },
+          "4D": {
+            "bytes": "0000"
+          },
+          "4E": {
+            "bytes": "0384"
+          },
+          "51": {
+            "bytes": "01"
+          },
+          "5C": {
+            "bytes": "6E"
+          },
+          "5E": {
+            "bytes": "0028"
+          },
+          "67": {
+            "bytes": "035A5B"
+          },
+          "68": {
+            "bytes": "014B"
+          },
+          "70": {
+            "bytes": "130C800C000000000002"
+          },
+          "7F": {
+            "bytes": "010036EE800000000000000000"
+          },
+          "A6": {
+            "bytes": "0001E240"
+          }
+        }
+      },
+      "requests": [
+        {
+          "request": "0201",
+          "reply": {
+            "bytes": "4201008107E100"
+          }
+        },
+        {
+          "request": "0202",
+          "reply": {
+            "bytes": "4202000507"
+          }
+        },
+        {
+          "request": "0203",
+          "reply": {
+            "bytes": "4203000200"
+          }
+        },
+        {
+          "request": "0204",
+          "reply": {
+            "bytes": "42040045"
+          }
+        },
+        {
+          "request": "0205",
+          "reply": {
+            "bytes": "4205005A"
+          }
+        },
+        {
+          "request": "0206",
+          "reply": {
+            "bytes": "42060080"
+          }
+        },
+        {
+          "request": "0207",
+          "reply": {
+            "bytes": "42070085"
+          }
+        },
+        {
+          "request": "020B",
+          "reply": {
+            "bytes": "420B0063"
+          }
+        },
+        {
+          "request": "020C",
+          "reply": {
+            "bytes": "420C000FA0"
+          }
+        },
+        {
+          "request": "020D",
+          "reply": {
+            "bytes": "420D0000"
+          }
+        },
+        {
+          "request": "020E",
+          "reply": {
+            "bytes": "420E008C"
+          }
+        },
+        {
+          "request": "020F",
+          "reply": {
+            "bytes": "420F0037"
+          }
+        },
+        {
+          "request": "0210",
+          "reply": {
+            "bytes": "4210000113"
+          }
+        },
+        {
+          "request": "0211",
+          "reply": {
+            "bytes": "4211001F"
+          }
+        },
+        {
+          "request": "0213",
+          "reply": {
+            "bytes": "42130033"
+          }
+        },
+        {
+          "request": "0214",
+          "reply": {
+            "bytes": "4214006E80"
+          }
+        },
+        {
+          "request": "0215",
+          "reply": {
+            "bytes": "421500A0FF"
+          }
+        },
+        {
+          "request": "021C",
+          "reply": {
+            "bytes": "421C0006"
+          }
+        },
+        {
+          "request": "021F",
+          "reply": {
+            "bytes": "421F000258"
+          }
+        },
+        {
+          "request": "0221",
+          "reply": {
+            "bytes": "4221000000"
+          }
+        },
+        {
+          "request": "0224",
+          "reply": {
+            "bytes": "42240080004000"
+          }
+        },
+        {
+          "request": "022F",
+          "reply": {
+            "bytes": "422F0099"
+          }
+        },
+        {
+          "request": "0230",
+          "reply": {
+            "bytes": "42300012"
+          }
+        },
+        {
+          "request": "0231",
+          "reply": {
+            "bytes": "42310004D2"
+          }
+        },
+        {
+          "request": "0233",
+          "reply": {
+            "bytes": "42330062"
+          }
+        },
+        {
+          "request": "023C",
+          "reply": {
+            "bytes": "423C001388"
+          }
+        },
+        {
+          "request": "0242",
+          "reply": {
+            "bytes": "42420036B0"
+          }
+        },
+        {
+          "request": "0244",
+          "reply": {
+            "bytes": "4244008000"
+          }
+        },
+        {
+          "request": "0246",
+          "reply": {
+            "bytes": "4246002D"
+          }
+        },
+        {
+          "request": "0249",
+          "reply": {
+            "bytes": "42490026"
+          }
+        },
+        {
+          "request": "024D",
+          "reply": {
+            "bytes": "424D000000"
+          }
+        },
+        {
+          "request": "024E",
+          "reply": {
+            "bytes": "424E000384"
+          }
+        },
+        {
+          "request": "0251",
+          "reply": {
+            "bytes": "42510001"
+          }
+        },
+        {
+          "request": "025C",
+          "reply": {
+            "bytes": "425C006E"
+          }
+        },
+        {
+          "request": "025E",
+          "reply": {
+            "bytes": "425E000028"
+          }
+        },
+        {
+          "request": "0267",
+          "reply": {
+            "bytes": "426700035A5B"
+          }
+        },
+        {
+          "request": "0268",
+          "reply": {
+            "bytes": "426800014B"
+          }
+        },
+        {
+          "request": "0270",
+          "reply": {
+            "bytes": "427000130C800C000000000002"
+          }
+        },
+        {
+          "request": "027F",
+          "reply": {
+            "bytes": "427F00010036EE800000000000000000"
+          }
+        },
+        {
+          "request": "02A6",
+          "reply": {
+            "bytes": "42A6000001E240"
+          }
+        },
+        {
+          "request": "050101",
+          "reply": {
+            "bytes": "4501018C"
+          }
+        },
+        {
+          "request": "050102",
+          "reply": {
+            "bytes": "45010291"
+          }
+        },
+        {
+          "request": "050201",
+          "reply": {
+            "bytes": "45020178"
+          }
+        },
+        {
+          "request": "050301",
+          "reply": {
+            "bytes": "4503010A"
+          }
+        },
+        {
+          "request": "050401",
+          "reply": {
+            "bytes": "450401B4"
+          }
+        },
+        {
+          "request": "050501",
+          "reply": {
+            "bytes": "45050119"
+          }
+        },
+        {
+          "request": "0601",
+          "reply": {
+            "bytes": "4601010096005000C8"
+          }
+        },
+        {
+          "request": "0602",
+          "reply": {
+            "bytes": "4602010078003200B4"
+          }
+        },
+        {
+          "request": "0605",
+          "reply": {
+            "bytes": "460501003200000064"
+          }
+        },
+        {
+          "request": "0621",
+          "reply": {
+            "bytes": "46212100C2000000C8"
+          }
+        },
+        {
+          "request": "0631",
+          "reply": {
+            "bytes": "463131014000000100"
+          }
+        },
+        {
+          "request": "0904",
+          "reply": {
+            "bytes": "490401303336393036303332472030303031"
+          }
+        },
+        {
+          "request": "090A",
+          "reply": {
+            "bytes": "490A0145434D2D456E67696E65436F6E74726F6C"
+          }
+        },
+        {
+          "request": "0A",
+          "reply": "no_data"
+        },
+        {
+          "request": "0900",
+          "reply": "no_data"
+        },
+        {
+          "request": "0600",
+          "reply": "no_data"
+        }
+      ],
+      "dtcs": {
+        "stored": [
+          "P0507",
+          "P1559"
+        ],
+        "pending": [
+          "P0121"
+        ],
+        "permanent": []
+      }
+    }
+  ],
+  "bus_init": false
+}

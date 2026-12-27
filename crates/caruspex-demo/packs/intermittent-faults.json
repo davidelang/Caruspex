@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "intermittent-faults",
+  "seed": "random",
+  "name": { "en": "Intermittent faults", "de": "Zeitweise Fehler" },
+  "protocol": "6",
+  "vin": "YCXDE15C7MC048217",
+  "units": [
+    {
+      "name": "ECM",
+      "request_header": "7E0",
+      "response_header": "7E8",
+      "functional": true,
+      "mode01": {
+        "supported": ["00", "01", "0C"],
+        "values": {
+          "0C": { "bytes": "0FA0" }
+        }
+      },
+      "dtcs": { "stored": [], "pending": [], "permanent": [] }
+    }
+  ],
+  "events": [
+    { "rate_per_minute": 0.5, "after_s": 10, "max_times": 3,
+      "dtc": { "unit": "ECM", "add_pending": "P0304" } },
+    { "chance_per_request": 0.02, "cooldown_s": 20,
+      "silence": { "unit": "ECM", "seconds": 2 } }
+  ]
+}
