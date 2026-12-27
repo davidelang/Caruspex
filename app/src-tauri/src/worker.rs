@@ -46,6 +46,7 @@ mod link;
 mod live;
 mod own_values;
 mod reconnect;
+mod triggers;
 mod truck;
 mod truck_check;
 mod uds;
@@ -469,6 +470,10 @@ pub struct Worker {
     user_pids_path: Option<PathBuf>,
     /// Checked and sorted named lookup tables of the connected car.
     lookup_tables: caruspex_record::LookupTables,
+    /// Lifecycle events raised for the trigger actions.
+    triggers: triggers::Triggers,
+    /// The quiet-car stop is closing the connection (told apart from a close by hand).
+    quiet_closing: bool,
     /// Control units the live values put into the extended diagnostic
     /// session, kept between ticks and left when no such value is read.
     sessions: ExtendedSessions,
@@ -624,6 +629,8 @@ impl Worker {
             user_pids: Arc::new(Mutex::new(Vec::new())),
             user_pids_path: None,
             lookup_tables: caruspex_record::LookupTables::new(),
+            triggers: triggers::Triggers::default(),
+            quiet_closing: false,
             sessions: ExtendedSessions::new(),
             equation_state: EquationState::new(),
             kept: kept::Kept::default(),
@@ -837,6 +844,7 @@ impl Worker {
     }
 
     pub fn run(mut self, rx: Receiver<Job>) {
+        self.raise_trigger(triggers::Kind::AppStart);
         loop {
             let job = match self.next_deadline() {
                 None => match rx.recv() {
@@ -871,6 +879,7 @@ impl Worker {
                     self.guarded(Self::run_due_timers);
                 }
             }
+            self.sync_triggers();
             #[cfg(mobile)]
             self.keep_screen_on(self.measuring());
         }
@@ -956,6 +965,7 @@ impl Worker {
         if !ran && let Some((event, payload)) = finished {
             self.sink.emit(event, payload);
         }
+        self.sync_triggers();
     }
 
     /// Runs one job or timer round. A panic in it (a decoder that trips
@@ -967,6 +977,7 @@ impl Worker {
         let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(self)));
         if run.is_err() {
             self.recover_from_panic();
+            self.raise_close(triggers::Kind::PanicRecovery);
         }
         run.is_ok()
     }

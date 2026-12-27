@@ -1,3 +1,4 @@
+use super::triggers;
 // Connecting: serial ports and the search over all of them, Wi-Fi, Bluetooth
 // LE and classic, ENET and DoIP, CAN interfaces, the demo car, recordings to
 // replay, and the way that worked last time first. Also recording and
@@ -208,6 +209,9 @@ impl Worker {
                 "again": self.coming_back,
             }),
         );
+        self.raise_trigger(triggers::Kind::Connected {
+            again: self.coming_back,
+        });
         self.coming_back = false;
         Ok(())
     }
@@ -1036,6 +1040,13 @@ impl Worker {
     pub(super) fn close_adapter(&mut self) {
         self.end_connection();
         self.emit("closed", json!({}));
+        let kind = if self.quiet_closing {
+            triggers::Kind::QuietCarClose
+        } else {
+            triggers::Kind::ClosedByUser
+        };
+        self.quiet_closing = false;
+        self.raise_close(kind);
     }
 }
 
