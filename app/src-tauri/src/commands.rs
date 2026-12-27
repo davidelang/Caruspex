@@ -1083,9 +1083,44 @@ pub(crate) fn open_tcp(
 }
 
 #[tauri::command]
-pub(crate) fn open_demo(state: State<'_, AppState>, protocol_order: String, truck: Option<u32>) {
+pub(crate) fn open_demo(
+    state: State<'_, AppState>,
+    protocol_order: String,
+    truck: Option<u32>,
+    pack: Option<String>,
+    seed: Option<String>,
+) {
     let _ = protocol_order;
+    crate::demo_choice::set(pack, seed);
     connect_job(&state, None, truck, "", Job::OpenDemo);
+}
+
+#[derive(serde::Serialize)]
+pub(crate) struct DemoPackInfo {
+    id: String,
+    name: String,
+    protocol: String,
+}
+
+#[tauri::command]
+pub(crate) fn list_demo_packs(language: String) -> Result<Vec<DemoPackInfo>> {
+    caruspex_demo::builtin_packs()
+        .iter()
+        .map(|item| {
+            let pack = caruspex_demo::VehiclePack::from_json(item.json)
+                .map_err(|e| format!("built-in pack {}: {e}", item.id))?;
+            Ok(DemoPackInfo {
+                id: item.id.to_string(),
+                name: pack.display_name(&language),
+                protocol: pack.protocol().number().to_string(),
+            })
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub(crate) fn demo_resolved_seed() -> Option<String> {
+    crate::demo_choice::resolved()
 }
 
 #[tauri::command]

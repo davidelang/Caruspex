@@ -182,7 +182,9 @@ export interface Commands {
   // 500, or 0 for both in turn); left out for cars.
   open_serial: Cmd<{ device: string; baud: number; protocolOrder: string; remembered?: ConnectRoute; truck?: number }, void>;
   open_tcp: Cmd<{ host: string; port: number; protocolOrder: string; remembered?: ConnectRoute; truck?: number }, void>;
-  open_demo: Cmd<{ protocolOrder: string; truck?: number }, void>;
+  open_demo: Cmd<{ protocolOrder: string; truck?: number; pack?: string; seed?: string }, void>;
+  list_demo_packs: Cmd<{ language: string }, { id: string; name: string; protocol: string }[]>;
+  demo_resolved_seed: Cmd<None, string | null>;
   // Empty host: look for the car (ENET and DoIP).
   open_enet: Cmd<{ host: string; protocolOrder: string; remembered?: ConnectRoute }, void>;
   // "j2534:<dll>", "stick:COM5", "gsusb:<serial number>", "net:<host>:<port>",

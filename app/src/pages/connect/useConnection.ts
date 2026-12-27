@@ -1,3 +1,4 @@
+import { demoPackChoice } from "./demoPackChoice";
 // Connecting: the attempt for the chosen way, and the state of the
 // connection from the backend events.
 import { isIos } from "../../lib/platform";
@@ -107,7 +108,7 @@ export function useConnection(latest: RefObject<ConnectLatest>, withBluetooth: B
       }
       case "demo":
         markConnecting(s.truck ? tk("Starte den Demo-Lkw ...") : t(MW, "Starte das Demo-Auto ..."));
-        void call("open_demo", { protocolOrder: order, truck: truckRateArg });
+        void call("open_demo", { protocolOrder: order, truck: truckRateArg, pack: demoPackChoice.pack || undefined, seed: demoPackChoice.seed || undefined });
         break;
       case "can": {
         const chosen = override?.canSpec ?? s.canDevices[s.canIndex]?.spec ?? "";

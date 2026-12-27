@@ -1,6 +1,6 @@
 // The adapter choice of the connection page: the kinds as chips, the
 // settings of the chosen one and the truck option.
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Button, Check, Select, TextInput } from "../../components/ui";
 import { translator } from "../../i18n";
 import { isAndroid, isIos, isMobileApp, noKLineCable } from "../../lib/platform";
@@ -8,6 +8,8 @@ import { BluetoothPermission, ModeChip, ObdlinkMxNote, RefreshButton } from "./p
 import { CAN_RATES, CAN_WIFI, canFdPossible, portLabel, type Mode, type StartConnect } from "./shared";
 import type { AdapterChoice } from "./useAdapterChoice";
 import type { Bluetooth } from "./useBluetooth";
+
+const DemoPackPicker = lazy(() => import("./DemoPackPicker"));
 
 const tr = translator("caruspex::ConnectPage");
 const tu = translator("caruspex::Usability");
@@ -186,6 +188,8 @@ export function AdapterOptions({
           </>
         ) : null}
 
+        {mode === "demo" && !truck ? <Suspense fallback={null}><DemoPackPicker /></Suspense> : null}
+
         {mode === "demo" ? (
           <div className="subtle connect-demo-text">
             {truck
@@ -335,3 +339,4 @@ export function AdapterOptions({
     </>
   );
 }
+

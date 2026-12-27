@@ -17,6 +17,7 @@ import { L } from "./core";
 import { describeDtc } from "./dtc";
 import { keysOfPid, liveRow, SUPPORTED_PIDS } from "./pids";
 import { appSeconds, busy, car, emit, link, log, wait, type PartialHandlers } from "./runtime";
+import { builtinPackList } from "./pack";
 
 const W = "caruspex::Worker";
 
@@ -350,6 +351,8 @@ export const sessionHandlers: PartialHandlers = {
   open_demo: () => {
     void connectDemo();
   },
+  list_demo_packs: () => builtinPackList(),
+  demo_resolved_seed: () => null,
   open_serial: ({ device }) => {
     // ?silent-stick: a CAN stick on a bus where nothing can be heard.
     if (device === "" && new URLSearchParams(location.search).has("silent-stick")) {

@@ -1,0 +1,74 @@
+[
+ {
+  "context": "caruspex::ConnectPage",
+  "de": "Fahrzeug",
+  "en": "Vehicle",
+  "tr": {
+   "es": "Vehículo",
+   "fr": "Véhicule",
+   "pt": "Veículo",
+   "it": "Veicolo",
+   "nl": "Voertuig",
+   "pl": "Pojazd",
+   "cs": "Vozidlo",
+   "ru": "Автомобиль",
+   "uk": "Автомобіль",
+   "tr": "Araç",
+   "ar": "المركبة",
+   "zh": "车辆",
+   "ja": "車両",
+   "ko": "차량",
+   "hi": "वाहन",
+   "id": "Kendaraan",
+   "he": "רכב"
+  }
+ },
+ {
+  "context": "caruspex::ConnectPage",
+  "de": "Demo-Auto (eingebaut)",
+  "en": "Demo car (built-in)",
+  "tr": {
+   "es": "Coche de demostración (integrado)",
+   "fr": "Voiture de démonstration (intégrée)",
+   "pt": "Carro de demonstração (integrado)",
+   "it": "Auto dimostrativa (integrata)",
+   "nl": "Demo-auto (ingebouwd)",
+   "pl": "Samochód demonstracyjny (wbudowany)",
+   "cs": "Ukázkové auto (vestavěné)",
+   "ru": "Демонстрационный автомобиль (встроенный)",
+   "uk": "Демонстраційний автомобіль (вбудований)",
+   "tr": "Demo araç (yerleşik)",
+   "ar": "سيارة العرض (مدمجة)",
+   "zh": "演示车（内置）",
+   "ja": "デモカー（内蔵）",
+   "ko": "데모 차량(내장)",
+   "hi": "डेमो कार (अंतर्निहित)",
+   "id": "Mobil demo (bawaan)",
+   "he": "רכב הדגמה (מובנה)"
+  }
+ },
+ {
+  "context": "caruspex::ConnectPage",
+  "de": "Startwert",
+  "en": "Seed",
+  "tr": {
+   "es": "Semilla",
+   "fr": "Graine",
+   "pt": "Semente",
+   "it": "Seme",
+   "nl": "Startwaarde",
+   "pl": "Ziarno",
+   "cs": "Počáteční hodnota",
+   "ru": "Начальное значение",
+   "uk": "Початкове значення",
+   "tr": "Tohum",
+   "ar": "البذرة",
+   "zh": "种子",
+   "ja": "シード",
+   "ko": "시드",
+   "hi": "बीज",
+   "id": "Benih",
+   "he": "ערך התחלתי"
+  }
+ }
+]

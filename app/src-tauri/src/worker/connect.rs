@@ -942,11 +942,54 @@ impl Worker {
             Ok("obdlink-ex") => caruspex_demo::DemoAdapter::ObdLinkEx,
             _ => caruspex_demo::DemoAdapter::default(),
         };
+        let (chosen_pack, chosen_seed) = crate::demo_choice::get();
+        let chosen_pack = chosen_pack.or_else(|| {
+            std::env::var("CARUSPEX_DEMO_PACK")
+                .ok()
+                .filter(|s| !s.is_empty())
+        });
+        let mut pack = None;
+        let mut pack_protocol = None;
+        if let Some(id) = chosen_pack {
+            match caruspex_demo::VehiclePack::load(&id) {
+                Ok(loaded) => {
+                    pack_protocol = Some(loaded.protocol().number().to_string());
+                    pack = Some(loaded);
+                }
+                Err(message) => {
+                    self.busy(false);
+                    self.connect_failed(message.clone());
+                    return;
+                }
+            }
+        }
+        let seed = match chosen_seed {
+            Some(text) => match caruspex_demo::DemoSeed::parse(&text) {
+                Ok(seed) => Some(seed),
+                Err(message) => {
+                    self.busy(false);
+                    self.connect_failed(message.clone());
+                    return;
+                }
+            },
+            None => None,
+        };
         let demo = caruspex_demo::DemoTransport::new(caruspex_demo::DemoOptions {
             adapter,
             service: self.demo_service.clone(),
+            pack,
+            seed,
             ..caruspex_demo::DemoOptions::default()
         });
+        if let Some(error) = demo.seed_error() {
+            self.busy(false);
+            self.connect_failed(error.to_string());
+            return;
+        }
+        crate::demo_choice::set_resolved(demo.resolved_seed());
+        if let Some(seed) = demo.resolved_seed() {
+            eprintln!("demo pack seed {seed}");
+        }
         // CARUSPEX_DEMO_UNPLUG=<seconds> pulls the demo car's cable after that
         // time, to see what a lost connection looks like.
         let unplug = std::env::var("CARUSPEX_DEMO_UNPLUG")
@@ -957,7 +1000,8 @@ impl Worker {
             None => Box::new(demo),
         };
         self.demo_service.plug_in();
-        let ok = self.finish_connect(transport, "6", true);
+        let order = pack_protocol.unwrap_or_else(|| "6".to_string());
+        let ok = self.finish_connect(transport, &order, true);
         self.busy(false);
         if ok {
             self.settle_writes();

@@ -14,6 +14,7 @@ mod commands;
 mod compare;
 mod crash;
 mod custom_pids;
+mod demo_choice;
 mod garage;
 #[cfg(not(target_os = "ios"))]
 mod https;
@@ -487,6 +488,8 @@ pub fn run() {
             commands::open_serial,
             commands::open_tcp,
             commands::open_demo,
+            commands::list_demo_packs,
+            commands::demo_resolved_seed,
             commands::open_enet,
             commands::open_can,
             commands::scan_ble,
