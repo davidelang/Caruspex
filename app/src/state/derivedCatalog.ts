@@ -57,6 +57,12 @@ export function derivedRows(): DerivedRow[] {
     ["TripAvgSpeed", t("caruspex::TripPage", "Tempo im Schnitt"), "km/h"],
     ["TripMovingAvgSpeed", t("caruspex::LivePage", "Tempo im Schnitt in Fahrt"), "km/h"],
     ["TripMaxSpeed", t("caruspex::TripPage", "Höchsttempo"), "km/h"],
+    ["FuelBelowEmpty", t("caruspex::LivePage", "Kraftstoff unter Leer"), "l"],
+    ["FuelBelowEmptyPercent", t("caruspex::LivePage", "Kraftstoff unter Leer (%)"), "%"],
+    ["DistanceBelowEmpty", t("caruspex::LivePage", "Strecke unter Leer"), "km"],
+    ["FuelReserveBelowEmpty", t("caruspex::LivePage", "Gelernte Reserve unter Leer"), "l"],
+    ["FuelReserveRemainingBelowEmpty", t("caruspex::LivePage", "Geschätzte Restreserve unter Leer"), "l"],
+    ["DistanceReserveRemainingBelowEmpty", t("caruspex::LivePage", "Geschätzte Restreichweite in der Reserve"), "km"],
   ];
   return rows.map(([name, label, unit, note], i) => ({ key: BUILTIN_DERIVED_KEY_BASE + i, name, label, unit, note }));
 }

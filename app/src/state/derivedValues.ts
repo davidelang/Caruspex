@@ -4,7 +4,14 @@
 
 export const BUILTIN_DERIVED_KEY_BASE = 0x60000000;
 export const FUEL_ECONOMY_TIME_WINDOW_KEY = BUILTIN_DERIVED_KEY_BASE + 9;
-export const DERIVED_VALUE_COUNT = 48;
+export const DERIVED_VALUE_COUNT = 54;
+export const DISTANCE_TO_EMPTY_KEY = BUILTIN_DERIVED_KEY_BASE + 24;
+export const FUEL_BELOW_EMPTY_KEY = BUILTIN_DERIVED_KEY_BASE + 48;
+export const FUEL_BELOW_EMPTY_PERCENT_KEY = BUILTIN_DERIVED_KEY_BASE + 49;
+export const DISTANCE_BELOW_EMPTY_KEY = BUILTIN_DERIVED_KEY_BASE + 50;
+export const FUEL_RESERVE_BELOW_EMPTY_KEY = BUILTIN_DERIVED_KEY_BASE + 51;
+export const FUEL_RESERVE_REMAINING_BELOW_EMPTY_KEY = BUILTIN_DERIVED_KEY_BASE + 52;
+export const DISTANCE_RESERVE_REMAINING_BELOW_EMPTY_KEY = BUILTIN_DERIVED_KEY_BASE + 53;
 
 export const BATTERY_HEALTH_KEY = BUILTIN_DERIVED_KEY_BASE + 35;
 export const BATTERY_POWER_KEY = BUILTIN_DERIVED_KEY_BASE + 36;
@@ -38,6 +45,10 @@ const LEVEL = [0x2f];
  *  and fuel log come from the garage, not from the car. */
 export function carCanHave(key: number, has: ReadonlySet<number>): boolean {
   const at = key - BUILTIN_DERIVED_KEY_BASE;
+  if (at === 48 || at === 49 || at === 52) return [RATE, LEVEL].every((any) => any.some((pid) => has.has(pid)));
+  if (at === 50) return [SPEED, LEVEL].every((any) => any.some((pid) => has.has(pid)));
+  if (at === 51) return true;
+  if (at === 53) return [SPEED, RATE, LEVEL].every((any) => any.some((pid) => has.has(pid)));
   // Saved trips, lifetime, truck check, battery page, trip: read elsewhere.
   if (at > 24) return false;
   const needs =

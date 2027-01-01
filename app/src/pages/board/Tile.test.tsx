@@ -121,3 +121,107 @@ it("shows a count without decimals and a ratio with them", () => {
   expect(placesOf(12.5, [0, 20], "")).toBe(1);
   expect(placesOf(12, [8, 20], "V")).toBe(1);
 });
+
+import {
+  DISTANCE_RESERVE_REMAINING_BELOW_EMPTY_KEY,
+  DISTANCE_TO_EMPTY_KEY,
+  FUEL_BELOW_EMPTY_KEY,
+  FUEL_BELOW_EMPTY_PERCENT_KEY,
+} from "../../state/derivedValues";
+import { COMBINED_FUEL_REF, FUEL_LEVEL_PID, resolveTrustedRangeDisplay } from "./fuelTile";
+
+describe("Combined fuel tile and DTE below-empty tile (#542)", () => {
+  const fuelVal: BoardValue = {
+    ref: COMBINED_FUEL_REF,
+    key: FUEL_LEVEL_PID,
+    pid: FUEL_LEVEL_PID,
+    name: "Fuel level with below empty",
+    unit: "%",
+    group: "Calculated values",
+    range: [0, 100],
+  };
+
+  const dteVal: BoardValue = {
+    ref: "pid:" + DISTANCE_TO_EMPTY_KEY,
+    key: DISTANCE_TO_EMPTY_KEY,
+    name: "Range",
+    unit: "km",
+    group: "Calculated values",
+  };
+
+  it("shows normal fuel above empty, red below 0, yellow+? below trusted range, and > top above trusted range", () => {
+    const histories: Histories = new Map();
+    const tile: BoardTile = { value: COMBINED_FUEL_REF, form: "number", size: "small" };
+
+    // Normal in-range
+    live.clear();
+    live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 50, unit: "%" }));
+    let html = renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={[5, 95]} />);
+    expect(html).toContain("<span>50</span>");
+    expect(html).not.toContain("below-empty");
+    expect(html).not.toContain("below-trusted");
+
+    // Above trusted range -> "> 95"
+    live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 98, unit: "%" }));
+    html = renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={[5, 95]} />);
+    expect(html).toContain("&gt; 95");
+    expect(html).not.toContain("below-trusted");
+
+    // Below trusted range (not below empty) -> yellow + "?"
+    live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 3, unit: "%" }));
+    html = renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={[5, 95]} />);
+    expect(html).toContain("below-trusted");
+    expect(html).toContain("3 ?");
+
+    // Below empty (< 0) wins over yellow below-trusted -> red
+    live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 0, unit: "%" }));
+    live.set(FUEL_BELOW_EMPTY_PERCENT_KEY, row({ pid: FUEL_BELOW_EMPTY_PERCENT_KEY, value: -3, unit: "%" }));
+    html = renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={[5, 95]} />);
+    expect(html).toContain("below-empty");
+    expect(html).not.toContain("below-trusted");
+    expect(html).toContain("-3");
+  });
+
+  it("returns null for ambiguous non-% sensor trusted range without lookup table", () => {
+    const cfg = {
+      name: "fuel_level",
+      x: { pack: "", request: "2216C1", name: "Sender", unit: "V" },
+      trustedRange: [0.5, 4.5] as [number, number],
+      collectors: { integratedRate: true, measuredSteps: true, referencePoints: true },
+      outputUnit: "%",
+      monotonic: "increasing",
+      collect: false,
+      rawCapture: false,
+    };
+    expect(resolveTrustedRangeDisplay(cfg)).toBeNull();
+    expect(resolveTrustedRangeDisplay(cfg, { fuel_level: [[0.5, 5], [4.5, 95]] })).toEqual([5, 95]);
+  });
+
+  it("switches DTE tile to red with reserve range and warning below empty, and -- when reserve unknown", () => {
+    const histories: Histories = new Map();
+    const tile: BoardTile = { value: dteVal.ref, form: "number", size: "small" };
+
+    // Normal above empty
+    live.clear();
+    live.set(DISTANCE_TO_EMPTY_KEY, row({ pid: DISTANCE_TO_EMPTY_KEY, value: 120, unit: "km" }));
+    live.set(FUEL_BELOW_EMPTY_KEY, row({ pid: FUEL_BELOW_EMPTY_KEY, value: 0, unit: "l" }));
+    let html = renderToStaticMarkup(<Tile tile={tile} value={dteVal} histories={histories} />);
+    expect(html).toContain("120");
+    expect(html).not.toContain("below-empty");
+
+    // Below empty with learned reserve -> red + reserve distance + warning text
+    live.set(FUEL_BELOW_EMPTY_KEY, row({ pid: FUEL_BELOW_EMPTY_KEY, value: -1.5, unit: "l" }));
+    live.set(DISTANCE_RESERVE_REMAINING_BELOW_EMPTY_KEY, row({ pid: DISTANCE_RESERVE_REMAINING_BELOW_EMPTY_KEY, value: 25, unit: "km" }));
+    html = renderToStaticMarkup(<Tile tile={tile} value={dteVal} histories={histories} />);
+    expect(html).toContain("below-empty");
+    expect(html).toContain("25");
+    expect(html).toContain("board-below-note");
+
+    // Below empty with unknown reserve -> red + -- (never a guess) + warning text
+    live.delete(DISTANCE_RESERVE_REMAINING_BELOW_EMPTY_KEY);
+    html = renderToStaticMarkup(<Tile tile={tile} value={dteVal} histories={histories} />);
+    expect(html).toContain("below-empty");
+    expect(html).toContain("<span>--</span>");
+    expect(html).toContain("board-below-note");
+  });
+});

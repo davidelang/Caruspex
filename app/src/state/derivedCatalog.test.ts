@@ -55,3 +55,19 @@ describe("trip metrics derived catalog entries", () => {
     for (const r of rows) expect(isDerivedKey(r.key)).toBe(true);
   });
 });
+
+describe("below-empty derived catalog entries (#542)", () => {
+  it("lists the 6 below-empty values at keys +48..+53", () => {
+    const rows = derivedRows().slice(48, 54);
+    expect(rows.map((r) => r.name)).toEqual([
+      "FuelBelowEmpty",
+      "FuelBelowEmptyPercent",
+      "DistanceBelowEmpty",
+      "FuelReserveBelowEmpty",
+      "FuelReserveRemainingBelowEmpty",
+      "DistanceReserveRemainingBelowEmpty",
+    ]);
+    expect(rows.map((r) => r.key)).toEqual([48, 49, 50, 51, 52, 53].map((i) => BUILTIN_DERIVED_KEY_BASE + i));
+    for (const r of rows) expect(isDerivedKey(r.key)).toBe(true);
+  });
+});
