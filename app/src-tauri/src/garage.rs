@@ -388,9 +388,6 @@ impl CarFingerprint {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-
 const EMPTY_READING_PREFIX: &str = "fuel_empty_reading_percent:";
 const RESERVE_LITRES_PREFIX: &str = "fuel_reserve_below_empty_litres:";
 
@@ -456,6 +453,8 @@ impl<'de> Deserialize<'de> for GarageBelowEmpty {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct GarageCar {
     /// Stable key of the car: car- and 12 lowercase hex digits. Never a VIN.
     #[serde(default, skip_serializing_if = "String::is_empty")]
