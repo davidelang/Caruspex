@@ -88,7 +88,14 @@ export default function BoardPage() {
       .then((res) => {
         if (gone) return;
         const curves = res.curves.map((c) => c.config);
-        setFuelTrustedRange(findFuelTrustedRange(curves, carValue("FuelSource", garageCar)));
+        setFuelTrustedRange(
+          findFuelTrustedRange(
+            curves,
+            carValue("FuelSource", garageCar),
+            carValue("LookupTables", garageCar),
+            carValue("TankCapacity", garageCar),
+          ),
+        );
       })
       .catch(() => !gone && setFuelTrustedRange(null));
     return () => {

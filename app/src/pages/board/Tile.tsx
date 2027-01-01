@@ -125,7 +125,7 @@ export const Tile = memo(function Tile({ tile, value, missing, histories, truste
     );
   }
   if (isCombinedFuel) {
-    const state = evalCombinedFuelState(rows[0], rows[1], trustedRange);
+    const state = evalCombinedFuelState(rows[0], rows[1], trustedRange, value.unit);
     const unit = shownUnit("%", value.name);
     if (state.kind === "below-empty") {
       const shown = toShown(state.row.value, "%", value.name);
@@ -151,17 +151,26 @@ export const Tile = memo(function Tile({ tile, value, missing, histories, truste
       );
     }
     if (state.kind === "above-trusted") {
-      // The top of the trusted range is in the sensor's x units (before the
-      // calibration curve), so it is shown in that unit, not converted.
-      const topUnit = state.unit === "%" ? unit : state.unit;
-      const topShown = state.unit === "%" ? toShown(state.top, "%", value.name) : state.top;
-      const places = placesOf(topShown, state.unit === "%" ? range : undefined, state.unit);
+      // The top already went through the reading's calibration curve; it now
+      // gets the same user and locale conversion as the displayed reading.
+      const topShown = state.top === null ? null : toShown(state.top, state.unit, value.name);
+      if (topShown === null || !Number.isFinite(topShown)) {
+        return (
+          <>
+            <div className="board-name">{name}</div>
+            <div className="board-number num text">
+              <span>#</span>
+            </div>
+          </>
+        );
+      }
+      const places = placesOf(topShown, range, state.unit);
       return (
         <>
           <div className="board-name">{name}</div>
           <div className="board-number num">
             <span>{`> ${localeNumber(topShown, places)}`}</span>
-            {topUnit ? <small className="ltr">{topUnit}</small> : null}
+            <small className="ltr">{shownUnit(state.unit, value.name)}</small>
           </div>
         </>
       );
