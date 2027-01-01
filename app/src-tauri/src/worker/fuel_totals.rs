@@ -563,14 +563,13 @@ impl Worker {
             self.fuel_totals.note_time(row.time);
         }
         let rpm = self.fuel_totals.rate_inputs().pid_010c_rpm;
-        if let Some((level, t)) = self.fuel_totals.inputs.level_pct {
-            if let Some((tank, reserve)) =
+        if let Some((level, t)) = self.fuel_totals.inputs.level_pct
+            && let Some((tank, reserve)) =
                 self.fuel_totals
                     .below_empty
                     .on_fuel_level(DEFAULT_TANK_ID, Some(level), t, rpm)
-            {
-                self.persist_below_empty_reserve(&tank, reserve);
-            }
+        {
+            self.persist_below_empty_reserve(&tank, reserve);
         }
         if let Some((speed, t)) = speed {
             match self.fuel_totals.integrator.feed_speed(speed, t) {

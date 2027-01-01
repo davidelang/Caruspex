@@ -440,13 +440,12 @@ impl<'de> Deserialize<'de> for GarageBelowEmpty {
                 {
                     out.empty_reading_percent.insert(tank.to_string(), v);
                 }
-            } else if let Some(tank) = key.strip_prefix(RESERVE_LITRES_PREFIX) {
-                if caruspex_record::is_valid_tank_id(tank)
-                    && let Some(v) = value.as_f64()
-                    && caruspex_record::is_valid_reserve_litres(v)
-                {
-                    out.reserve_below_empty_litres.insert(tank.to_string(), v);
-                }
+            } else if let Some(tank) = key.strip_prefix(RESERVE_LITRES_PREFIX)
+                && caruspex_record::is_valid_tank_id(tank)
+                && let Some(v) = value.as_f64()
+                && caruspex_record::is_valid_reserve_litres(v)
+            {
+                out.reserve_below_empty_litres.insert(tank.to_string(), v);
             }
         }
         Ok(out)

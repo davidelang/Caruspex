@@ -416,15 +416,37 @@ pub(crate) fn spawn(
 /// Starts the worker thread with shared, persisted user custom PIDs.
 /// `writes` is the folder for the old values of what is written to a car;
 /// without one nothing is written.
+/// garage_path is the Garage file itself; CARUSPEX_GARAGE may give it a name
+/// other than garage.json.
 pub(crate) fn spawn_with_user_pids(
     sink: Arc<dyn Sink>,
     settings: AppSettings,
     writes: Option<PathBuf>,
+    garage_path: Option<PathBuf>,
     user_pids: Arc<Mutex<Vec<CustomPid>>>,
     user_pids_path: Option<PathBuf>,
 ) -> WorkerHandle {
+    start(worker_with_user_pids(
+        sink,
+        settings,
+        writes,
+        garage_path,
+        user_pids,
+        user_pids_path,
+    ))
+}
+
+fn worker_with_user_pids(
+    sink: Arc<dyn Sink>,
+    settings: AppSettings,
+    writes: Option<PathBuf>,
+    garage_path: Option<PathBuf>,
+    user_pids: Arc<Mutex<Vec<CustomPid>>>,
+    user_pids_path: Option<PathBuf>,
+) -> Worker {
     let mut worker = Worker::new(sink, Arc::new(AtomicBool::new(false)));
     worker.writes.keep_in(writes.clone());
+    worker.fuel_totals.keep_garage(garage_path);
     worker.keep_calibration_next_to(writes);
     worker.user_pids = user_pids;
     let kept_dir = user_pids_path.as_deref().and_then(std::path::Path::parent);
@@ -432,7 +454,7 @@ pub(crate) fn spawn_with_user_pids(
     worker.fuel_totals.keep_in(kept_dir);
     worker.user_pids_path = user_pids_path;
     worker.apply_settings(settings);
-    start(worker)
+    worker
 }
 
 fn start(worker: Worker) -> WorkerHandle {
@@ -1644,5 +1666,55 @@ fn scan_finished_event(job: &Job) -> Option<(&'static str, Value)> {
         Job::ReadCarValues(_) => Some(("car_values_finished", json!({ "cancelled": true }))),
         Job::ScanBle { .. } => Some(("ble_scan_finished", json!({ "devices": [], "error": "" }))),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod below_empty_startup_tests {
+    use super::*;
+
+    #[test]
+    fn app_worker_below_empty_settings_use_the_given_garage_file() {
+        let dir =
+            std::env::temp_dir().join(format!("crx-below-empty-startup-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let garage = dir.join("custom-garage.json");
+        std::fs::write(
+            &garage,
+            r#"{ "version": 2, "cars": [ { "id": "car-000000000001", "vin": "", "name": "Van",
+                "fuel_empty_reading_percent:012F": 5.0,
+                "fuel_reserve_below_empty_litres:012F": 4.5 } ] }"#,
+        )
+        .unwrap();
+        let mut worker = worker_with_user_pids(
+            Arc::new(tests::Collect::default()),
+            AppSettings::default(),
+            Some(writes::folder(&garage)),
+            Some(garage.clone()),
+            Arc::new(Mutex::new(Vec::new())),
+            None,
+        );
+        worker.own.car = "car-000000000001".into();
+        worker.ensure_fuel_totals_loaded();
+        let loaded = worker
+            .fuel_totals
+            .below_empty
+            .tank_settings(caruspex_record::DEFAULT_TANK_ID);
+        assert_eq!(loaded.empty_reading_percent, 5.0);
+        assert_eq!(loaded.learned_reserve_litres, Some(4.5));
+
+        worker.route.kind = "serial".into();
+        worker.persist_below_empty_reserve(caruspex_record::DEFAULT_TANK_ID, 6.0);
+        let cars = crate::garage::load(&garage).unwrap();
+        assert_eq!(
+            cars[0]
+                .below_empty
+                .reserve_below_empty_litres
+                .get(caruspex_record::DEFAULT_TANK_ID),
+            Some(&6.0)
+        );
+        assert!(!dir.join("garage.json").exists());
+        drop(worker);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

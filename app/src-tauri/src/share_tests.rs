@@ -41,6 +41,7 @@ impl Window {
             sink.clone(),
             AppSettings::default(),
             None,
+            None,
             Arc::new(Mutex::new(vec![own])),
             None,
         );
