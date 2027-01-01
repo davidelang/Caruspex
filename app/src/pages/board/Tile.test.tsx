@@ -158,27 +158,27 @@ describe("Combined fuel tile and DTE below-empty tile (#542)", () => {
     // Normal in-range
     live.clear();
     live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 50, unit: "%" }));
-    let html = renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={{ range: [5, 95], unit: "%" }} />);
+    let html = renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={{ range: [5, 95] }} />);
     expect(html).toContain("<span>50</span>");
     expect(html).not.toContain("below-empty");
     expect(html).not.toContain("below-trusted");
 
     // Above trusted range -> "> 95"
-    live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 98, unit: "%" }));
-    html = renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={{ range: [5, 95], unit: "%" }} />);
+    live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 98, unit: "%", trustedTop: 95 }));
+    html = renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={{ range: [5, 95] }} />);
     expect(html).toContain("&gt; 95");
     expect(html).not.toContain("below-trusted");
 
     // Below trusted range (not below empty) -> yellow + "?"
     live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 3, unit: "%" }));
-    html = renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={{ range: [5, 95], unit: "%" }} />);
+    html = renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={{ range: [5, 95] }} />);
     expect(html).toContain("below-trusted");
     expect(html).toContain("3 ?");
 
     // Below empty (< 0) wins over yellow below-trusted -> red
     live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 0, unit: "%" }));
     live.set(FUEL_BELOW_EMPTY_PERCENT_KEY, row({ pid: FUEL_BELOW_EMPTY_PERCENT_KEY, value: -3, unit: "%" }));
-    html = renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={{ range: [5, 95], unit: "%" }} />);
+    html = renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={{ range: [5, 95] }} />);
     expect(html).toContain("below-empty");
     expect(html).not.toContain("below-trusted");
     expect(html).toContain("-3");
@@ -195,12 +195,12 @@ describe("Combined fuel tile and DTE below-empty tile (#542)", () => {
       collect: false,
       rawCapture: false,
     };
-    expect(trustedRangeOf(cfg)).toEqual({ range: [0.5, 4.5], unit: "V" });
+    expect(trustedRangeOf(cfg)).toEqual({ range: [0.5, 4.5] });
     expect(trustedRangeOf({ ...cfg, trustedRange: null })).toBeNull();
 
     const histories: Histories = new Map();
     const tile: BoardTile = { value: COMBINED_FUEL_REF, form: "number", size: "small" };
-    const trusted = trustedRangeOf({ ...cfg, trustedRange: [0.5, 4.5] }, { fuel_level: [[0.5, 0], [4.5, 95]] });
+    const trusted = trustedRangeOf({ ...cfg, trustedRange: [0.5, 4.5] });
     // Shown value is the calibrated 30 %, the value before the curve is 0.3 V: below 0.5 V.
     live.clear();
     live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 30, unit: "%", uncalibrated: 0.3 }));
@@ -208,8 +208,8 @@ describe("Combined fuel tile and DTE below-empty tile (#542)", () => {
     expect(html).toContain("below-trusted");
     expect(html).toContain("30 ?");
 
-    // Before the curve 4.8 V, above 4.5 V: 4.5 V is 95 % on the curve.
-    live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 99, unit: "%", uncalibrated: 4.8 }));
+    // Before the curve 4.8 V, above 4.5 V: the worker sends 4.5 V through the curve, 95 %.
+    live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 99, unit: "%", uncalibrated: 4.8, trustedTop: 95 }));
     html = renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={trusted} />);
     expect(html).toContain('<span>&gt; 95</span><small class="ltr">%</small>');
 
@@ -219,7 +219,7 @@ describe("Combined fuel tile and DTE below-empty tile (#542)", () => {
     expect(html).not.toContain("below-trusted");
   });
 
-it("shows the top of a voltage sensor through its calibration curve in the tile's unit", () => {
+  it("shows the top of a voltage sensor as the worker put it through the reading's curve", () => {
     const cfg: CalibrationCurveConfig = {
       name: "fuel_level",
       x: { pack: "", request: "2216C1", name: "Sender", unit: "V" },
@@ -232,41 +232,28 @@ it("shows the top of a voltage sensor through its calibration curve in the tile'
     };
     const histories: Histories = new Map();
     const tile: BoardTile = { value: COMBINED_FUEL_REF, form: "number", size: "small" };
-    const render = (trusted: ReturnType<typeof findFuelTrustedRange>) =>
-      renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={trusted} />);
+    const trusted = findFuelTrustedRange([cfg], { request: "2216C1", name: "Sender", unit: "V", source: "", enabled: true });
+    const render = () => renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={trusted} />);
 
     live.clear();
-    live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 100, unit: "%", uncalibrated: 4.8 }));
-    const tables: Record<string, [number, number][]> = {
-      fuel_level: [
-        [5, 100],
-        [0.5, 0],
-        [3, 50],
-      ],
-    };
     // 4.5 V is between 3 V = 50 % and 5 V = 100 %: 87.5 %.
-    let html = render(findFuelTrustedRange([cfg], { request: "2216C1", name: "Sender", unit: "V", source: "", enabled: true }, tables));
+    live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 100, unit: "%", uncalibrated: 4.8, trustedTop: 87.5 }));
+    let html = render();
     expect(html).toContain('<span>&gt; 88</span><small class="ltr">%</small>');
     expect(html).not.toContain("V</small>");
 
-    const endpoint = findFuelTrustedRange([{ ...cfg, trustedRange: [0.5, 3] }], undefined, { fuel_level: tables.fuel_level! });
-    html = render({ ...endpoint! });
-    expect(html).toContain('<span>&gt; 50</span><small class="ltr">%</small>');
-
-    // The curve cannot be evaluated: invalid, never the sensor's 4.5 V.
-    expect(render(findFuelTrustedRange([cfg], undefined, undefined))).toContain("<span>#</span>");
-    for (const bad of [[[0.5, 0]], [[0.5, 0], [0.5, 100]], [[0.5, 0], [5, Number.NaN]]] as [number, number][][]) {
-      const out = render(findFuelTrustedRange([cfg], undefined, { fuel_level: bad }));
-      expect(out).toContain("<span>#</span>");
-      expect(out).not.toContain("&gt;");
-    }
-    const wrongUnit = render(findFuelTrustedRange([{ ...cfg, outputUnit: "V" }], undefined, tables));
-    expect(wrongUnit).toContain("<span>#</span>");
-    expect(wrongUnit).not.toContain("&gt;");
+    // The worker could not put the top through the path (for example a missing
+    // curve): invalid, never the sensor's 4.5 V.
+    live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 100, unit: "%", uncalibrated: 4.8 }));
+    html = render();
+    expect(html).toContain("<span>#</span>");
+    expect(html).not.toContain("&gt;");
+    live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 100, unit: "%", uncalibrated: 4.8, trustedTop: Number.NaN }));
+    expect(render()).toContain("<span>#</span>");
 
     // Comparison stays in x units: 3 V is inside 0.5 to 4.5 V although 90 % is not.
     live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 90, unit: "%", uncalibrated: 3 }));
-    expect(render(findFuelTrustedRange([cfg], undefined, tables))).toContain("<span>90</span>");
+    expect(render()).toContain("<span>90</span>");
   });
 
   it("converts the top to gallons as the displayed litre reading is converted", async () => {
@@ -290,44 +277,34 @@ it("shows the top of a voltage sensor through its calibration curve in the tile'
       live.clear();
 
       // No curve: 75.708 litres are 20 US gallons.
-      live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 80, unit: "l" }));
+      live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 80, unit: "l", trustedTop: 75.70823568 }));
       let html = renderToStaticMarkup(
         <Tile tile={tile} value={litreVal} histories={histories} trustedRange={findFuelTrustedRange([cfg])} />,
       );
       expect(html).toContain('<span>&gt; 20</span><small class="ltr">gal</small>');
 
       // A voltage curve to litres, then to gallons.
-      live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 130, unit: "l", uncalibrated: 4.8 }));
       const voltage = { ...cfg, x: { ...cfg.x, unit: "V" }, trustedRange: [0.5, 4.5] as [number, number] };
-      const curved = findFuelTrustedRange([voltage], undefined, {
-        fuel_level: [
-          [0.5, 0],
-          [4.5, 30 * 3.785411784],
-        ],
-      });
-      html = renderToStaticMarkup(<Tile tile={tile} value={litreVal} histories={histories} trustedRange={curved} />);
+      live.set(
+        FUEL_LEVEL_PID,
+        row({ pid: FUEL_LEVEL_PID, value: 130, unit: "l", uncalibrated: 4.8, trustedTop: 30 * 3.785411784 }),
+      );
+      html = renderToStaticMarkup(
+        <Tile tile={tile} value={litreVal} histories={histories} trustedRange={findFuelTrustedRange([voltage])} />,
+      );
       expect(html).toContain('<span>&gt; 30</span><small class="ltr">gal</small>');
 
       unitsStore.set({ system: "metric", currency: "EUR" });
-      html = renderToStaticMarkup(<Tile tile={tile} value={litreVal} histories={histories} trustedRange={curved} />);
+      html = renderToStaticMarkup(
+        <Tile tile={tile} value={litreVal} histories={histories} trustedRange={findFuelTrustedRange([voltage])} />,
+      );
       expect(html).toContain('<span>&gt; 114</span><small class="ltr">l</small>');
-
-      // A manufacturer source in litres stands in for the percentage of [012F].
-      const source = { request: "2216C1", name: "Sender", unit: "l", source: "", enabled: true };
-      live.set(FUEL_LEVEL_PID, row({ pid: FUEL_LEVEL_PID, value: 100, unit: "%", uncalibrated: 4.8 }));
-      const percent = findFuelTrustedRange([{ ...voltage, x: { ...voltage.x, request: "2216C1" } }], source, {
-        fuel_level: [
-          [0.5, 0],
-          [4.5, 90],
-        ],
-      }, 100);
-      html = renderToStaticMarkup(<Tile tile={tile} value={fuelVal} histories={histories} trustedRange={percent} />);
-      expect(html).toContain('<span>&gt; 90</span><small class="ltr">%</small>');
     } finally {
       unitsStore.set(before.units);
       await setLanguage(before.language);
     }
   });
+
   it("switches DTE tile to red with reserve range and warning below empty, and -- when reserve unknown", () => {
     const histories: Histories = new Map();
     const tile: BoardTile = { value: dteVal.ref, form: "number", size: "small" };

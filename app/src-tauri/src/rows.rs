@@ -114,6 +114,12 @@ pub struct LiveRow {
     /// chain, before the curve. Absent when it equals `value`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub uncalibrated: Option<f64>,
+    /// The top of the fuel-level trusted range, put through the same
+    /// calibration curve and chain stages as `value`, in the unit of
+    /// `value`. Only on the fuel-level row, and absent when there is no
+    /// trusted range or it cannot be worked out.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trusted_top: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]

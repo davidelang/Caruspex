@@ -125,7 +125,7 @@ export const Tile = memo(function Tile({ tile, value, missing, histories, truste
     );
   }
   if (isCombinedFuel) {
-    const state = evalCombinedFuelState(rows[0], rows[1], trustedRange, value.unit);
+    const state = evalCombinedFuelState(rows[0], rows[1], trustedRange);
     const unit = shownUnit("%", value.name);
     if (state.kind === "below-empty") {
       const shown = toShown(state.row.value, "%", value.name);
