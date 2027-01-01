@@ -185,10 +185,10 @@ export function evalCombinedFuelState(
     const x = beforeCurve(levelRow);
     if (Number.isFinite(x)) {
       const [lo, hi] = trusted.range;
-    if (x > hi) {
+      if (x > hi) {
         const unit = tileUnit ?? levelRow.unit;
         return { kind: "above-trusted", top: calibratedTop(trusted, levelRow, unit), unit };
-        }
+      }
       if (x < lo) return { kind: "below-trusted", row: levelRow };
     }
   }
