@@ -1,6 +1,6 @@
 // Editing, resetting and restoring the per-tank empty reading and learned reserve (issue #542).
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { call, type GarageCar } from "../../api";
+import type { GarageCar } from "../../api";
 import {
   belowEmptyTanks,
   emptyReadingOf,
