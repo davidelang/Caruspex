@@ -88,6 +88,10 @@ export interface LiveRow {
   session?: boolean;
   // Why the value is missing (its text then says "unavailable" or "no value").
   reason?: string;
+  // The value before a calibration curve, the same value the calibration
+  // collector receives: after the PID's own formula and chain, before the
+  // curve. Absent when it equals `value`.
+  uncalibrated?: number;
 }
 
 export interface FreezeFrameRow {

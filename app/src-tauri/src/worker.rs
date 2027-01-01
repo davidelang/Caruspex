@@ -1065,11 +1065,31 @@ impl Worker {
         }
     }
 
+    /// Puts on each row the value the calibration collector receives as
+    /// `raw_value` when it differs from the shown value, so a tile can compare
+    /// against the same value (the trusted range is in those units).
+    fn mark_uncalibrated(&self, rows: &mut [LiveRow]) {
+        if self.uncalibrated.is_empty() {
+            return;
+        }
+        for row in rows {
+            if let Some(&raw) = self.uncalibrated.get(&row.pid)
+                && raw.is_finite()
+                && raw != row.value
+            {
+                row.uncalibrated = Some(raw);
+            }
+        }
+    }
+
     fn emit_live(&self, rows: &[LiveRow]) {
         if rows.is_empty() {
             return;
         }
         self.collect_calibration(rows);
+        let mut marked = rows.to_vec();
+        self.mark_uncalibrated(&mut marked);
+        let rows = marked.as_slice();
         for row in rows {
             self.sink.live(row);
         }
@@ -1088,6 +1108,7 @@ impl Worker {
         }
         self.feed_fuel_economy(&rows);
         self.collect_calibration(&rows);
+        self.mark_uncalibrated(&mut rows);
         for row in &rows {
             self.sink.live(row);
         }

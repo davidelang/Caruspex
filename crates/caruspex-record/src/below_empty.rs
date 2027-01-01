@@ -147,6 +147,22 @@ pub struct BelowEmptyTracker {
     pub fuel_is_rough: bool,
     /// Deduplication set for increments identified by kind and sample timestamps.
     seen_increments: HashSet<IncrementKey>,
+    /// On a car with several tanks, the one below-empty reading of the whole
+    /// car. It starts only once every tank is at or below its empty reading.
+    /// Once there is a way to tell which tank is being drawn from, this can
+    /// change to per-tank readings.
+    combined: CombinedState,
+}
+
+/// Session state of the single below-empty reading of a car with several tanks.
+#[derive(Clone, Debug, Default)]
+struct CombinedState {
+    seen_above_empty: bool,
+    started_below_empty: bool,
+    level_unavailable: bool,
+    episode: Option<Episode>,
+    refuel_above_count: u8,
+    last_refuel_time: Option<f64>,
 }
 
 impl Default for BelowEmptyTracker {
@@ -169,6 +185,7 @@ impl BelowEmptyTracker {
             last_fuel_source: None,
             fuel_is_rough: false,
             seen_increments: HashSet::new(),
+            combined: CombinedState::default(),
         }
     }
 
@@ -202,6 +219,7 @@ impl BelowEmptyTracker {
             last_fuel_source: None,
             fuel_is_rough: false,
             seen_increments: HashSet::new(),
+            combined: CombinedState::default(),
         }
     }
 
@@ -318,6 +336,10 @@ impl BelowEmptyTracker {
         let Some(level) = level_pct.filter(|v| v.is_finite()) else {
             tank.level_unavailable = true;
             tank.refuel_above_count = 0;
+            if self.is_multi_tank() {
+                self.combined.level_unavailable = true;
+                self.combined.refuel_above_count = 0;
+            }
             return None;
         };
         tank.level_unavailable = false;
@@ -384,7 +406,88 @@ impl BelowEmptyTracker {
         }
 
         tank.last_level = Some((level, now_secs));
+        self.update_combined(now_secs, engine_rpm);
         learned
+    }
+
+    /// Updates the single below-empty reading of a car with several tanks.
+    /// It starts only once every declared tank is at or below its empty
+    /// reading, and ends when an engine-stopped refuel is recognized, with the
+    /// same rule as one tank. Once there is a way to tell which tank is being
+    /// drawn from, this can change to per-tank readings.
+    fn update_combined(&mut self, now_secs: f64, engine_rpm: Option<f64>) {
+        if !self.is_multi_tank() {
+            return;
+        }
+        let mut all_below = true;
+        for def in &self.declared_tanks {
+            let Some(tank) = self.tanks.get(&def.id) else {
+                self.combined.level_unavailable = true;
+                return;
+            };
+            let Some((level, _)) = tank.last_level else {
+                self.combined.level_unavailable = true;
+                return;
+            };
+            if tank.level_unavailable {
+                self.combined.level_unavailable = true;
+                self.combined.refuel_above_count = 0;
+                return;
+            }
+            if level > tank.settings.empty_reading_percent {
+                all_below = false;
+            }
+        }
+        let c = &mut self.combined;
+        c.level_unavailable = false;
+        let engine_stopped = engine_rpm
+            .filter(|r| r.is_finite() && *r >= 0.0)
+            .is_some_and(|r| r < ENGINE_STOPPED_RPM);
+        if !all_below {
+            if c.episode.is_some() || c.started_below_empty {
+                if engine_stopped {
+                    let distinct = c
+                        .last_refuel_time
+                        .is_none_or(|prev| (now_secs - prev).abs() > 1e-9);
+                    if distinct {
+                        c.refuel_above_count = c.refuel_above_count.saturating_add(1);
+                        c.last_refuel_time = Some(now_secs);
+                    }
+                    if c.refuel_above_count >= 2 {
+                        c.episode = None;
+                        c.started_below_empty = false;
+                        c.seen_above_empty = true;
+                        c.refuel_above_count = 0;
+                        c.last_refuel_time = None;
+                    }
+                } else {
+                    c.refuel_above_count = 0;
+                    c.last_refuel_time = None;
+                }
+            } else {
+                c.seen_above_empty = true;
+                c.refuel_above_count = 0;
+                c.last_refuel_time = None;
+            }
+        } else {
+            c.refuel_above_count = 0;
+            c.last_refuel_time = None;
+            if c.episode.is_none() && !c.started_below_empty {
+                if c.seen_above_empty {
+                    c.episode = Some(Episode {
+                        started_at: now_secs,
+                        fuel_used_l: 0.0,
+                        distance_km: 0.0,
+                        private_learning_fuel_l: 0.0,
+                        fuel_gap: false,
+                        distance_gap: false,
+                        suppress_learning: false,
+                    });
+                } else {
+                    c.started_below_empty = true;
+                }
+            }
+        }
     }
 
     /// Feeds one independent fuel increment (litres) over `[prev_secs, now_secs]`.
@@ -422,6 +525,17 @@ impl BelowEmptyTracker {
         };
         if !self.seen_increments.insert(key) {
             return;
+        }
+        if self.is_multi_tank()
+            && let Some(ep) = &mut self.combined.episode
+        {
+            let part = Self::portion_after(prev_secs, now_secs, ep.started_at, delta_l);
+            if part > 0.0 {
+                ep.private_learning_fuel_l += part;
+                if !ep.fuel_gap {
+                    ep.fuel_used_l += part;
+                }
+            }
         }
         if self.feeding_tank_invalid {
             return;
@@ -463,6 +577,14 @@ impl BelowEmptyTracker {
         if !self.seen_increments.insert(key) {
             return;
         }
+        if self.is_multi_tank()
+            && let Some(ep) = &mut self.combined.episode
+        {
+            let part = Self::portion_after(prev_secs, now_secs, ep.started_at, delta_km);
+            if part > 0.0 && !ep.distance_gap {
+                ep.distance_km += part;
+            }
+        }
         if self.feeding_tank_invalid {
             return;
         }
@@ -484,6 +606,9 @@ impl BelowEmptyTracker {
     /// Reports a fuel-consumption gap for the currently feeding tank (or every
     /// active episode if the feeding tank is unknown).
     pub fn on_fuel_gap(&mut self) {
+        if let Some(ep) = &mut self.combined.episode {
+            ep.fuel_gap = true;
+        }
         if self.feeding_tank_invalid || self.feeding_tank.is_none() {
             for tank in self.tanks.values_mut() {
                 if let Some(ep) = &mut tank.episode {
@@ -503,6 +628,9 @@ impl BelowEmptyTracker {
     /// Reports a distance gap for the currently feeding tank (or every active
     /// episode if the feeding tank is unknown).
     pub fn on_distance_gap(&mut self) {
+        if let Some(ep) = &mut self.combined.episode {
+            ep.distance_gap = true;
+        }
         if self.feeding_tank_invalid || self.feeding_tank.is_none() {
             for tank in self.tanks.values_mut() {
                 if let Some(ep) = &mut tank.episode {
@@ -587,6 +715,7 @@ impl BelowEmptyTracker {
         self.last_fuel_source = None;
         self.feeding_tank_invalid = false;
         self.seen_increments.clear();
+        self.combined = CombinedState::default();
         if self.is_multi_tank() {
             self.feeding_tank = None;
         }
@@ -785,11 +914,35 @@ impl BelowEmptyTracker {
         if !self.is_multi_tank() {
             return self.eval_tank_fuel_below_empty(self.single_tank_id());
         }
-        Self::sum_values(
-            self.declared_tanks
-                .iter()
-                .map(|d| self.eval_tank_fuel_below_empty(&d.id)),
-        )
+        self.eval_combined_fuel_below_empty()
+    }
+
+    /// The single below-empty fuel reading of a car with several tanks. It
+    /// starts only once every tank is at or below its empty reading. Once
+    /// there is a way to tell which tank is being drawn from, this can change.
+    fn eval_combined_fuel_below_empty(&self) -> BelowEmptyValue {
+        if self.definition_invalid {
+            return BelowEmptyValue::Invalid;
+        }
+        let c = &self.combined;
+        if c.level_unavailable || c.started_below_empty {
+            return BelowEmptyValue::Invalid;
+        }
+        if let Some(ep) = &c.episode {
+            if ep.fuel_gap {
+                return BelowEmptyValue::Invalid;
+            }
+            return BelowEmptyValue::Value(if ep.fuel_used_l == 0.0 {
+                0.0
+            } else {
+                -ep.fuel_used_l
+            });
+        }
+        if c.seen_above_empty {
+            BelowEmptyValue::Value(0.0)
+        } else {
+            BelowEmptyValue::NoData
+        }
     }
 
     /// Evaluates `val{FuelBelowEmptyPercent}` (or `val{FuelBelowEmptyPercent:<tank>}`).
@@ -833,11 +986,24 @@ impl BelowEmptyTracker {
         if !self.is_multi_tank() {
             return self.eval_tank_distance_below_empty(self.single_tank_id());
         }
-        Self::sum_values(
-            self.declared_tanks
-                .iter()
-                .map(|d| self.eval_tank_distance_below_empty(&d.id)),
-        )
+        if self.definition_invalid {
+            return BelowEmptyValue::Invalid;
+        }
+        let c = &self.combined;
+        if c.level_unavailable || c.started_below_empty {
+            return BelowEmptyValue::Invalid;
+        }
+        if let Some(ep) = &c.episode {
+            if ep.distance_gap {
+                return BelowEmptyValue::Invalid;
+            }
+            return BelowEmptyValue::Value(ep.distance_km);
+        }
+        if c.seen_above_empty {
+            BelowEmptyValue::Value(0.0)
+        } else {
+            BelowEmptyValue::NoData
+        }
     }
 
     /// Evaluates `val{FuelReserveBelowEmpty}` (or `val{FuelReserveBelowEmpty:<tank>}`).
@@ -863,48 +1029,35 @@ impl BelowEmptyTracker {
         if !self.is_multi_tank() {
             return self.eval_tank_reserve_remaining(self.single_tank_id());
         }
-        if self.definition_invalid || self.feeding_tank_invalid {
+        // Several tanks: one reading, which starts only once every tank is at
+        // or below its empty reading. The reserve is the sum of the learned
+        // reserves of all tanks. Once there is a way to tell which tank is
+        // being drawn from, this can change.
+        if self.definition_invalid {
             return BelowEmptyValue::Invalid;
         }
-        // Check whether any tank is in an episode or invalid.
-        let mut any_episode = false;
-        let mut any_invalid = false;
-        let mut any_no_data = false;
-        let mut sum = 0.0;
-        for d in &self.declared_tanks {
-            let Some(tank) = self.tanks.get(&d.id) else {
-                return BelowEmptyValue::Invalid;
-            };
-            if tank.level_unavailable || tank.started_below_empty {
-                any_invalid = true;
-                continue;
-            }
-            if let Some(ep) = &tank.episode {
-                any_episode = true;
-                if ep.fuel_gap {
-                    any_invalid = true;
-                    continue;
-                }
-                match tank.settings.learned_reserve_litres {
-                    Some(res) => sum += (res - ep.fuel_used_l).max(0.0),
-                    None => any_invalid = true,
-                }
-            } else if tank.seen_above_empty {
-                match tank.settings.learned_reserve_litres {
-                    Some(res) => sum += res,
-                    None => any_invalid = true,
-                }
-            } else {
-                any_no_data = true;
-            }
-        }
-        if any_invalid {
+        let c = &self.combined;
+        if c.level_unavailable || c.started_below_empty {
             return BelowEmptyValue::Invalid;
         }
-        if !any_episode || any_no_data {
+        let Some(ep) = &c.episode else {
             return BelowEmptyValue::NoData;
+        };
+        if ep.fuel_gap {
+            return BelowEmptyValue::Invalid;
         }
-        BelowEmptyValue::Value(sum)
+        let mut reserve = 0.0;
+        for d in &self.declared_tanks {
+            match self
+                .tanks
+                .get(&d.id)
+                .and_then(|t| t.settings.learned_reserve_litres)
+            {
+                Some(r) if is_valid_reserve_litres(r) => reserve += r,
+                _ => return BelowEmptyValue::Invalid,
+            }
+        }
+        BelowEmptyValue::Value((reserve - ep.fuel_used_l).max(0.0))
     }
 
     /// Evaluates `val{DistanceReserveRemainingBelowEmpty}` (or with `:<tank>`).

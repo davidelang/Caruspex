@@ -250,13 +250,18 @@ fn multi_tank_per_tank_and_totals_and_invalid_defs() {
 
     approx(t.fuel_below_empty(Some("left")), -1.0);
     approx(t.fuel_below_empty(Some("right")), -1.5);
-    approx(t.fuel_below_empty(None), -2.5);
-    approx(t.fuel_below_empty_percent(None, None), -2.5);
-    approx(t.fuel_reserve_remaining_below_empty(None), 2.5);
+    // The unsuffixed reading is one reading that starts only once both tanks
+    // are at empty: the 1.0 l used while only the left tank was empty is not
+    // counted, the 1.5 l after the right tank reached empty is.
+    approx(t.fuel_below_empty(None), -1.5);
+    approx(t.fuel_below_empty_percent(None, None), -1.5);
+    approx(t.fuel_reserve_remaining_below_empty(None), 3.5);
 
+    // An unknown feeding tank does not affect the single reading, which does
+    // not depend on which tank feeds the engine.
     t.set_feeding_tank(Some("nonexistent"));
     assert_eq!(t.fuel_below_empty(Some("left")), BelowEmptyValue::Invalid);
-    assert_eq!(t.fuel_below_empty(None), BelowEmptyValue::Invalid);
+    approx(t.fuel_below_empty(None), -1.5);
 
     let bad = BelowEmptyTracker::with_tanks(vec![
         TankDefinition {

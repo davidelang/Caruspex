@@ -361,6 +361,7 @@ impl Worker {
     /// go as well, and it is not written down again.
     pub(super) fn set_garage_cars(&mut self, ids: Vec<String>) {
         self.garage_cars = Some(ids);
+        self.reload_below_empty_settings();
         if self.is_deleted(&self.fuel_totals.loaded_car) {
             self.fuel_totals.integrator = FuelEconomyIntegrator::new();
             self.fuel_totals.integrator.trip_running = self.trip_running;
@@ -749,6 +750,45 @@ impl Worker {
                     learned_reserve_litres: reserve,
                 },
             );
+        }
+    }
+
+    /// Takes over below-empty settings the owner edited, reset or restored in
+    /// the Garage while this car is loaded.
+    fn reload_below_empty_settings(&mut self) {
+        if self.fuel_totals.loaded_car.is_empty() || self.fuel_totals.loaded_car != self.own.car {
+            return;
+        }
+        let Some(p) = self.fuel_totals.garage_path.as_ref() else {
+            return;
+        };
+        let Ok(cars) = crate::garage::load(p) else {
+            return;
+        };
+        let Some(car) = cars.iter().find(|c| c.id == self.fuel_totals.loaded_car) else {
+            return;
+        };
+        let empty = car
+            .below_empty
+            .empty_reading_percent
+            .get(DEFAULT_TANK_ID)
+            .copied()
+            .unwrap_or(0.0);
+        let reserve = car
+            .below_empty
+            .reserve_below_empty_litres
+            .get(DEFAULT_TANK_ID)
+            .copied();
+        let current = self.fuel_totals.below_empty.tank_settings(DEFAULT_TANK_ID);
+        if current.empty_reading_percent != empty {
+            self.fuel_totals
+                .below_empty
+                .on_tank_config_changed(DEFAULT_TANK_ID, empty);
+        }
+        if current.learned_reserve_litres != reserve {
+            self.fuel_totals
+                .below_empty
+                .correct_reserve(DEFAULT_TANK_ID, reserve);
         }
     }
 

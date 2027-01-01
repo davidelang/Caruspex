@@ -36,7 +36,7 @@ export const CAR_FIELDS = {
 } as const satisfies Record<string, keyof GarageCar>;
 
 type StoredName = keyof typeof CAR_FIELDS;
-export type CarValueName = StoredName | "FuelLogConsumption";
+export type CarValueName = StoredName | "FuelLogConsumption" | "FuelEmptyReading" | "FuelReserveBelowEmpty";
 
 export type CarValue<K extends CarValueName> = K extends StoredName
   ? GarageCar[(typeof CAR_FIELDS)[K]]

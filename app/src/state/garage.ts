@@ -330,11 +330,67 @@ export function saveGarageNow(saved: () => void): void {
   save();
 }
 
+// The below-empty fields of each car as this interface last read or wrote
+// them. The worker saves a newly learned reserve straight into garage.json,
+// so a save from here keeps the file's value for a field this interface did
+// not change, and writes the field this interface did change (edit or reset).
+let belowEmptySeen = new Map<string, Record<string, number>>();
+
+function rememberBelowEmpty(cars: GarageCar[]): void {
+  belowEmptySeen = new Map(cars.map((c) => [carKey(c), belowEmptyFields(c)]));
+}
+
+async function withBelowEmptyOfFile(cars: GarageCar[]): Promise<GarageCar[]> {
+  let stored: GarageCar[];
+  try {
+    stored = (await call("garage_load")) ?? [];
+  } catch {
+    return cars;
+  }
+  const onDisk = new Map(stored.map((c) => [carKey(c), belowEmptyFields(c)]));
+  return cars.map((car) => {
+    const key = carKey(car);
+    const disk = onDisk.get(key);
+    if (!disk) return car;
+    const seen = belowEmptySeen.get(key) ?? {};
+    const mine = belowEmptyFields(car);
+    const next = { ...car } as GarageCar & Record<string, unknown>;
+    for (const field of new Set([...Object.keys(seen), ...Object.keys(mine), ...Object.keys(disk)])) {
+      if (mine[field] !== seen[field]) continue;
+      if (disk[field] === undefined) delete next[field];
+      else next[field] = disk[field];
+    }
+    return next;
+  });
+}
+
 function save(): void {
   if (saveRetry) clearTimeout(saveRetry);
   saveRetry = null;
   const sequence = ++saveSequence;
-  Promise.resolve(call("garage_save", { cars: garageStore.get().cars })).then(
+  withBelowEmptyOfFile(garageStore.get().cars)
+    .then((cars) =>
+      Promise.resolve(call("garage_save", { cars })).then(() => {
+        rememberBelowEmpty(cars);
+        const current = garageStore.get().cars;
+        const merged = current.map((car) => {
+          const saved = cars.find((c) => carKey(c) === carKey(car));
+          if (!saved) return car;
+          const next = { ...car } as GarageCar & Record<string, unknown>;
+          const before = belowEmptyFields(car);
+          const after = belowEmptyFields(saved);
+          for (const field of new Set([...Object.keys(before), ...Object.keys(after)])) {
+            if (after[field] === undefined) delete next[field];
+            else next[field] = after[field];
+          }
+          return next;
+        });
+        if (merged.some((c, i) => c !== current[i] && JSON.stringify(belowEmptyFields(c)) !== JSON.stringify(belowEmptyFields(current[i]!)))) {
+          garageStore.set({ cars: merged });
+        }
+      }),
+    )
+    .then(
     () => {
       saveFailures = 0;
       const done = saveWaiters.filter((w) => w.sequence <= sequence);
@@ -398,6 +454,7 @@ async function readGarage(): Promise<void> {
   let stored: GarageCar[];
   try {
     stored = assignIds(((await call("garage_load")) ?? []).filter((c) => c.id || c.vin));
+    rememberBelowEmpty(stored);
   } catch {
     garageStore.set({ loaded: true, locked: true });
     // A try that a change set off leaves the planned one as it is.
@@ -579,6 +636,64 @@ export function setTankLitres(id: string, litres: number | undefined): void {
     if (car.tankLitres === litres) return car;
     return { ...rest, tankLitres: litres, tankSizeSource: "user" };
   });
+}
+
+
+// Per-tank below-empty settings (issue #542), flat named fields on the car:
+// `fuel_empty_reading_percent:<tank>` and `fuel_reserve_below_empty_litres:<tank>`.
+export const DEFAULT_TANK_ID = "012F";
+const EMPTY_READING_PREFIX = "fuel_empty_reading_percent:";
+const RESERVE_PREFIX = "fuel_reserve_below_empty_litres:";
+
+const validTankId = (id: string): boolean => /^[A-Za-z0-9_]+$/.test(id);
+const validEmptyReading = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 100;
+const validReserve = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
+
+/** The below-empty fields of a car, valid ones only, keyed by their field name. */
+export function belowEmptyFields(car: object): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [key, value] of Object.entries(car as Record<string, unknown>)) {
+    if (key.startsWith(EMPTY_READING_PREFIX) && validTankId(key.slice(EMPTY_READING_PREFIX.length)) && validEmptyReading(value)) out[key] = value;
+    if (key.startsWith(RESERVE_PREFIX) && validTankId(key.slice(RESERVE_PREFIX.length)) && validReserve(value)) out[key] = value;
+  }
+  return out;
+}
+
+function belowEmptyField(car: GarageCar, prefix: string, tank: string): number | undefined {
+  return belowEmptyFields(car)[prefix + tank];
+}
+
+export const emptyReadingOf = (car: GarageCar, tank: string): number | undefined => belowEmptyField(car, EMPTY_READING_PREFIX, tank);
+export const learnedReserveOf = (car: GarageCar, tank: string): number | undefined => belowEmptyField(car, RESERVE_PREFIX, tank);
+
+/** Tank ids that have saved below-empty settings, plus the default tank. */
+export function belowEmptyTanks(car: GarageCar): string[] {
+  const tanks = new Set<string>([DEFAULT_TANK_ID]);
+  for (const key of Object.keys(belowEmptyFields(car))) {
+    tanks.add(key.startsWith(EMPTY_READING_PREFIX) ? key.slice(EMPTY_READING_PREFIX.length) : key.slice(RESERVE_PREFIX.length));
+  }
+  return [...tanks].sort();
+}
+
+function setBelowEmptyField(id: string, prefix: string, tank: string, value: number | undefined, valid: (v: unknown) => boolean): void {
+  if (!validTankId(tank)) return;
+  changeCar(id, (car) => {
+    const next = { ...car } as GarageCar & Record<string, unknown>;
+    if (value === undefined) delete next[prefix + tank];
+    else if (valid(value)) next[prefix + tank] = value;
+    else return car;
+    return next;
+  });
+}
+
+/** Sets a tank's empty reading in percent; undefined resets it to the default 0 %. */
+export function setEmptyReading(id: string, tank: string, percent: number | undefined): void {
+  setBelowEmptyField(id, EMPTY_READING_PREFIX, tank, percent, validEmptyReading);
+}
+
+/** Sets a tank's learned reserve in litres; undefined resets it to unknown. */
+export function setLearnedReserve(id: string, tank: string, litres: number | undefined): void {
+  setBelowEmptyField(id, RESERVE_PREFIX, tank, litres, validReserve);
 }
 
 // The fuel of the engine (1 petrol, 2 diesel) and its displacement in litres,
@@ -1570,6 +1685,38 @@ function restoreCarSettings(
   }
 }
 
+
+// The per-tank below-empty fields of a car that is in the Garage already:
+// each field of the backup replaces the one on the car, with confirmation
+// before replacing a different saved value. A field missing in the backup
+// leaves the car's value as it is.
+function restoreBelowEmpty(
+  entry: number,
+  raw: Partial<GarageCar>,
+  mine: GarageCar,
+  report: GarageImportReport,
+  mode: GarageImportMode,
+): void {
+  const backup = belowEmptyFields(raw);
+  const current = belowEmptyFields(mine);
+  const carName = recordLabel(mine);
+  const target = mine as unknown as Record<string, unknown>;
+  for (const [key, after] of Object.entries(backup)) {
+    const before = current[key];
+    if (before === after) continue;
+    const tank = key.slice(key.indexOf(":") + 1);
+    const field: CarValueName = key.startsWith("fuel_empty_reading_percent:") ? "FuelEmptyReading" : "FuelReserveBelowEmpty";
+    if (before === undefined) {
+      target[key] = after;
+      continue;
+    }
+    const change: GarageRecordChange = { entry, car: carKey(mine), carName, field, item: tank, before, after };
+    report.changes.push(change);
+    const approved = mode.preview === true || (mode.approved?.some((a) => sameChange(a, change)) ?? false);
+    if (approved) target[key] = after;
+  }
+}
+
 interface GarageImportMode {
   preview?: boolean;
   approved?: readonly GarageRecordChange[];
@@ -1810,6 +1957,7 @@ function readGarageImport(text: string, mode: GarageImportMode): number {
         ...(Array.isArray(c.usual) && c.usual.length ? { usual: joinUsual([], c.usual) } : {}),
         ...ownWords(c),
         ...restoredValues(c),
+        ...belowEmptyFields(c),
         ...clearing(c.cleared),
         ...answers(c.repairs),
       };
@@ -1870,6 +2018,7 @@ function readGarageImport(text: string, mode: GarageImportMode): number {
     if (car.cleared && car.cleared.when > (mine.cleared?.when ?? "")) mine.cleared = car.cleared;
     if (car.repairs) mine.repairs = joinRepairs(mine.repairs, car.repairs);
     restoreCarSettings(entry, raw, car, mine, report, mode);
+    restoreBelowEmpty(entry, raw, mine, report, mode);
     if (car.connection) mine.connection ??= car.connection;
     if (car.fingerprint) mine.fingerprint = mergeFingerprint(mine.fingerprint, car.fingerprint);
     if (car.dedicatedAdapters?.length) {

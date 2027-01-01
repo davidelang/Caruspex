@@ -17,7 +17,7 @@ import {
   FUEL_BELOW_EMPTY_PERCENT_KEY,
   isDerivedKey,
 } from "../../state/derivedValues";
-import { COMBINED_FUEL_REF, FUEL_LEVEL_PID, evalCombinedFuelState } from "./fuelTile";
+import { COMBINED_FUEL_REF, FUEL_LEVEL_PID, evalCombinedFuelState, type FuelTrustedRange } from "./fuelTile";
 import { useLimits } from "../../state/liveLimits";
 import { useLive } from "../../state/liveView";
 import { live, liveFrames } from "../../state/session";
@@ -102,7 +102,7 @@ function Line({ liveKey, range, histories }: { liveKey: number; range?: readonly
   );
 }
 
-export const Tile = memo(function Tile({ tile, value, missing, histories, trustedRange }: { tile: BoardTile; value?: BoardValue; missing?: string; histories: Histories; trustedRange?: readonly [number, number] | null }) {
+export const Tile = memo(function Tile({ tile, value, missing, histories, trustedRange }: { tile: BoardTile; value?: BoardValue; missing?: string; histories: Histories; trustedRange?: FuelTrustedRange | null }) {
   useUnits();
   const limit = useLimits()[value?.key ?? -1];
   const range = value?.range && shownRange(value.range[0], value.range[1], value.unit, value.name);
@@ -151,14 +151,17 @@ export const Tile = memo(function Tile({ tile, value, missing, histories, truste
       );
     }
     if (state.kind === "above-trusted") {
-      const topShown = toShown(state.top, "%", value.name);
-      const places = placesOf(topShown, range, "%");
+      // The top of the trusted range is in the sensor's x units (before the
+      // calibration curve), so it is shown in that unit, not converted.
+      const topUnit = state.unit === "%" ? unit : state.unit;
+      const topShown = state.unit === "%" ? toShown(state.top, "%", value.name) : state.top;
+      const places = placesOf(topShown, state.unit === "%" ? range : undefined, state.unit);
       return (
         <>
           <div className="board-name">{name}</div>
           <div className="board-number num">
             <span>{`> ${localeNumber(topShown, places)}`}</span>
-            <small className="ltr">{unit}</small>
+            {topUnit ? <small className="ltr">{topUnit}</small> : null}
           </div>
         </>
       );

@@ -17,7 +17,7 @@ import { PickValue } from "./board/PickValue";
 import { call } from "../api";
 import { carValue } from "../state/carAccess";
 import { carKey, useGarage } from "../state/garage";
-import { BELOW_EMPTY_EXTRA_KEYS, COMBINED_FUEL_REF, findFuelTrustedRange } from "./board/fuelTile";
+import { BELOW_EMPTY_EXTRA_KEYS, COMBINED_FUEL_REF, findFuelTrustedRange, type FuelTrustedRange } from "./board/fuelTile";
 import { Tile, type Histories } from "./board/Tile";
 import { useBoardValues, type BoardValue } from "./board/values";
 import "./BoardPage.css";
@@ -77,7 +77,7 @@ export default function BoardPage() {
 
   const garageCar = useGarage((s) => (carId ? s.cars.find((c) => carKey(c) === carId) : undefined));
   const needsTrustedRange = board.tiles.some((x) => x.value === COMBINED_FUEL_REF);
-  const [fuelTrustedRange, setFuelTrustedRange] = useState<readonly [number, number] | null>(null);
+  const [fuelTrustedRange, setFuelTrustedRange] = useState<FuelTrustedRange | null>(null);
   useEffect(() => {
     if (!needsTrustedRange || !carId) {
       setFuelTrustedRange(null);
@@ -88,7 +88,7 @@ export default function BoardPage() {
       .then((res) => {
         if (gone) return;
         const curves = res.curves.map((c) => c.config);
-        setFuelTrustedRange(findFuelTrustedRange(curves, carValue("FuelSource", garageCar), garageCar?.lookupTables));
+        setFuelTrustedRange(findFuelTrustedRange(curves, carValue("FuelSource", garageCar)));
       })
       .catch(() => !gone && setFuelTrustedRange(null));
     return () => {

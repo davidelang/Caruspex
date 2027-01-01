@@ -43,6 +43,10 @@ function fieldName(field: CarValueName): string {
       return t("caruspex::XrayPage", "Karosserie");
     case "XrayModel":
       return t("caruspex::BoardPage", "Eigenes 3D-Modell");
+    case "FuelEmptyReading":
+      return t("caruspex::GaragePage", "Leer-Anzeigewert");
+    case "FuelReserveBelowEmpty":
+      return t("caruspex::LivePage", "Gelernte Reserve unter Leer");
     case "FuelSource":
       return t("caruspex::BoardPage", "Quelle des Tankstands");
     case "Boards":

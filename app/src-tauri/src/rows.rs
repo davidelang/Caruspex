@@ -109,6 +109,11 @@ pub struct LiveRow {
     /// else empty.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub reason: String,
+    /// The value before a calibration curve, the same value the calibration
+    /// collector receives as `raw_value`: after the PID's own formula and
+    /// chain, before the curve. Absent when it equals `value`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub uncalibrated: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
