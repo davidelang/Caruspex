@@ -7,6 +7,7 @@ mod car_check;
 pub mod custom_pids;
 #[rustfmt::skip]
 mod generated;
+pub mod below_empty;
 pub mod drive_log;
 pub mod fuel_economy;
 pub mod fuel_source;
@@ -23,6 +24,11 @@ mod single_bytes;
 mod stn;
 pub mod twins;
 
+pub use below_empty::{
+    BelowEmptyTracker, BelowEmptyValue, DEFAULT_TANK_ID, ENGINE_STOPPED_RPM,
+    TankBelowEmptySettings, TankDefinition, is_valid_empty_reading, is_valid_reserve_litres,
+    is_valid_tank_id,
+};
 pub use car_check::{traffic_facts, zip};
 pub use custom_pids::{
     AddressBytes, Ambiguity, CAR_KEY_BASE, CarSetting, CarSettings, CarValue, ChainStage,
@@ -35,7 +41,7 @@ pub use custom_pids::{
 };
 pub use drive_log::read_drive;
 pub use fuel_economy::{
-    BUILTIN_DERIVED_KEY_BASE, BuiltInDerived, FuelEconomyIntegrator, FuelRateInputs,
+    BUILTIN_DERIVED_KEY_BASE, BuiltInDerived, FeedOutcome, FuelEconomyIntegrator, FuelRateInputs,
     FuelRateReading, FuelRateSource, FuelTotalsSnapshot, MAX_GAP_SECS, PairedTotals,
     RecentWindowConfig, battery_values, compute_distance_to_empty, compute_fuel_rate,
     compute_fuel_remaining, economy_km_per_l, instant_cost_per_km, trip_cost_per_km,
