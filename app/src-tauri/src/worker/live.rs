@@ -156,6 +156,7 @@ impl Worker {
         self.sessions.leave_all(&mut self.elm);
         self.put_by();
         self.fuel_totals.integrator.on_disconnect();
+        self.finish_below_empty_session();
         self.fuel_totals.forget_inputs();
         self.save_fuel_totals();
         self.equation_state.reset_all();

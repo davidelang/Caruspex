@@ -640,6 +640,11 @@ impl Worker {
         if derived == BuiltInDerived::DistanceToEmpty {
             targets.extend(Self::built_in_chain_targets(BuiltInDerived::FuelRemaining));
             targets.extend(Self::built_in_chain_targets(BuiltInDerived::FuelEconomy));
+        } else if derived == BuiltInDerived::DistanceReserveRemainingBelowEmpty {
+            targets.extend(Self::built_in_chain_targets(
+                BuiltInDerived::FuelReserveRemainingBelowEmpty,
+            ));
+            targets.extend(Self::built_in_chain_targets(BuiltInDerived::FuelEconomy));
         }
         targets
     }
@@ -1067,6 +1072,12 @@ impl Worker {
             let fuel = self.derived_with_chains(BuiltInDerived::FuelRemaining, list, readings);
             let economy = self.derived_with_chains(BuiltInDerived::FuelEconomy, list, readings);
             compute_distance_to_empty(fuel, economy)
+        } else if derived == BuiltInDerived::DistanceReserveRemainingBelowEmpty {
+            let economy = self.derived_with_chains(BuiltInDerived::FuelEconomy, list, readings);
+            self.fuel_totals
+                .below_empty
+                .distance_reserve_remaining_below_empty(None, economy)
+                .number()
         } else {
             self.eval_built_in_derived(derived)
         };

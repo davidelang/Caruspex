@@ -405,6 +405,9 @@ pub(crate) fn spawn(
 ) -> WorkerHandle {
     let mut worker = Worker::new(sink, Arc::new(AtomicBool::new(false)));
     worker.writes.keep_in(writes.clone());
+    worker
+        .fuel_totals
+        .keep_garage(writes.as_deref().map(|p| p.with_file_name("garage.json")));
     worker.keep_calibration_next_to(writes);
     worker.apply_settings(settings);
     start(worker)

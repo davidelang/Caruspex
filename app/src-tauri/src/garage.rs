@@ -390,6 +390,72 @@ impl CarFingerprint {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+
+const EMPTY_READING_PREFIX: &str = "fuel_empty_reading_percent:";
+const RESERVE_LITRES_PREFIX: &str = "fuel_reserve_below_empty_litres:";
+
+/// Per-tank below-empty settings stored as flat named fields on `GarageCar`
+/// (`fuel_empty_reading_percent:<tank>` and `fuel_reserve_below_empty_litres:<tank>`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct GarageBelowEmpty {
+    pub empty_reading_percent: BTreeMap<String, f64>,
+    pub reserve_below_empty_litres: BTreeMap<String, f64>,
+}
+
+impl GarageBelowEmpty {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.empty_reading_percent.is_empty() && self.reserve_below_empty_litres.is_empty()
+    }
+}
+
+impl Serialize for GarageBelowEmpty {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeMap;
+        let len = self.empty_reading_percent.len() + self.reserve_below_empty_litres.len();
+        let mut map = serializer.serialize_map(Some(len))?;
+        for (tank, val) in &self.empty_reading_percent {
+            if caruspex_record::is_valid_tank_id(tank)
+                && caruspex_record::is_valid_empty_reading(*val)
+            {
+                map.serialize_entry(&format!("{EMPTY_READING_PREFIX}{tank}"), val)?;
+            }
+        }
+        for (tank, val) in &self.reserve_below_empty_litres {
+            if caruspex_record::is_valid_tank_id(tank)
+                && caruspex_record::is_valid_reserve_litres(*val)
+            {
+                map.serialize_entry(&format!("{RESERVE_LITRES_PREFIX}{tank}"), val)?;
+            }
+        }
+        map.end()
+    }
+}
+
+impl<'de> Deserialize<'de> for GarageBelowEmpty {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let raw: BTreeMap<String, serde_json::Value> = BTreeMap::deserialize(deserializer)?;
+        let mut out = GarageBelowEmpty::default();
+        for (key, value) in raw {
+            if let Some(tank) = key.strip_prefix(EMPTY_READING_PREFIX) {
+                if caruspex_record::is_valid_tank_id(tank)
+                    && let Some(v) = value.as_f64()
+                    && caruspex_record::is_valid_empty_reading(v)
+                {
+                    out.empty_reading_percent.insert(tank.to_string(), v);
+                }
+            } else if let Some(tank) = key.strip_prefix(RESERVE_LITRES_PREFIX) {
+                if caruspex_record::is_valid_tank_id(tank)
+                    && let Some(v) = value.as_f64()
+                    && caruspex_record::is_valid_reserve_litres(v)
+                {
+                    out.reserve_below_empty_litres.insert(tank.to_string(), v);
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
 pub(crate) struct GarageCar {
     /// Stable key of the car: car- and 12 lowercase hex digits. Never a VIN.
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -508,6 +574,9 @@ pub(crate) struct GarageCar {
         skip_serializing_if = "Option::is_none"
     )]
     pub displacement_litres: Option<f64>,
+    /// Per-tank below-empty settings stored as flat named fields.
+    #[serde(flatten, default, skip_serializing_if = "GarageBelowEmpty::is_empty")]
+    pub below_empty: GarageBelowEmpty,
 }
 
 /// Fuel level source stored on a Garage car. The definition itself stays in
@@ -1174,6 +1243,41 @@ pub(crate) fn damaged_seen(path: &Path) -> Result<(), String> {
         move_back(path, &seen).map_err(|e| e.to_string())?;
     }
     std::fs::rename(&copy, &seen).map_err(|e| e.to_string())
+}
+
+/// Atomically updates one tank's learned reserve on `car_id` in `garage.json`
+/// without overwriting other Garage settings.
+pub(crate) fn save_below_empty_reserve(
+    path: &Path,
+    car_id: &str,
+    tank_id: &str,
+    reserve_litres: f64,
+) {
+    if car_id.is_empty()
+        || !caruspex_record::is_valid_tank_id(tank_id)
+        || !caruspex_record::is_valid_reserve_litres(reserve_litres)
+    {
+        return;
+    }
+    let Ok(mut cars) = load(path) else {
+        return;
+    };
+    let Some(car) = cars.iter_mut().find(|c| c.id == car_id) else {
+        return;
+    };
+    if car
+        .below_empty
+        .reserve_below_empty_litres
+        .get(tank_id)
+        .copied()
+        == Some(reserve_litres)
+    {
+        return;
+    }
+    car.below_empty
+        .reserve_below_empty_litres
+        .insert(tank_id.to_string(), reserve_litres);
+    let _ = save(path, &cars);
 }
 
 pub(crate) fn save(path: &Path, cars: &[GarageCar]) -> Result<(), String> {

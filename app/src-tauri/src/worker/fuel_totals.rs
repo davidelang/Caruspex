@@ -11,9 +11,9 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use caruspex_record::{
-    BuiltInDerived, ChainTarget, FuelEconomyIntegrator, FuelRateInputs, FuelTotalsSnapshot,
-    MAX_GAP_SECS, PairedTotals, compute_distance_to_empty, compute_fuel_rate,
-    compute_fuel_remaining,
+    BelowEmptyTracker, BuiltInDerived, ChainTarget, DEFAULT_TANK_ID, FeedOutcome,
+    FuelEconomyIntegrator, FuelRateInputs, FuelTotalsSnapshot, MAX_GAP_SECS, PairedTotals,
+    TankBelowEmptySettings, compute_distance_to_empty, compute_fuel_rate, compute_fuel_remaining,
 };
 use serde::{Deserialize, Serialize};
 
@@ -218,12 +218,14 @@ struct Inputs {
 #[derive(Default)]
 pub(super) struct FuelTotalsStore {
     path: Option<PathBuf>,
+    garage_path: Option<PathBuf>,
     loaded_car: String,
     /// The totals are the ones of the demo car or of a recording. They are
     /// never written, whatever car is chosen in the garage.
     pretend: bool,
     written: Option<Instant>,
     pub(super) integrator: FuelEconomyIntegrator,
+    pub(super) below_empty: BelowEmptyTracker,
     inputs: Inputs,
     /// The newest time a reading or a round had, in seconds.
     now: f64,
@@ -242,6 +244,10 @@ pub(super) struct FuelTotalsStore {
 impl FuelTotalsStore {
     pub(super) fn keep_in(&mut self, config_dir: Option<&Path>) {
         self.path = config_dir.map(path);
+    }
+
+    pub(super) fn keep_garage(&mut self, garage_path: Option<PathBuf>) {
+        self.garage_path = garage_path;
     }
 
     pub(super) fn note_time(&mut self, now: f64) {
@@ -293,6 +299,7 @@ impl Worker {
             return;
         }
         self.save_fuel_totals();
+        self.finish_below_empty_session();
         let mut integrator = FuelEconomyIntegrator::new();
         if !self.own.car.is_empty()
             && !pretend
@@ -321,6 +328,7 @@ impl Worker {
         self.fuel_totals.new_trip = false;
         self.fuel_totals.integrator = integrator;
         self.fuel_totals.loaded_car.clone_from(&self.own.car);
+        self.load_below_empty_settings();
         self.fuel_totals.pretend = pretend;
     }
 
@@ -459,17 +467,24 @@ impl Worker {
             }
             if row.pid == 0x0D {
                 self.fuel_totals.integrator.on_speed_gap();
+                self.fuel_totals.below_empty.on_distance_gap();
             } else if Self::fuel_input(row.pid) {
                 self.fuel_totals.integrator.on_fuel_gap();
+                self.fuel_totals.below_empty.on_fuel_gap();
             } else if row.pid == 0x2F {
                 self.fuel_totals.inputs.level_pct = None;
+                self.fuel_totals
+                    .below_empty
+                    .on_fuel_level(DEFAULT_TANK_ID, None, row.time, None);
             }
         }
         for &pid in asked_missing {
             if pid == 0x0D {
                 self.fuel_totals.integrator.on_speed_gap();
+                self.fuel_totals.below_empty.on_distance_gap();
             } else if Self::fuel_input(pid) {
                 self.fuel_totals.integrator.on_fuel_gap();
+                self.fuel_totals.below_empty.on_fuel_gap();
             }
         }
     }
@@ -547,13 +562,58 @@ impl Worker {
             }
             self.fuel_totals.note_time(row.time);
         }
+        let rpm = self.fuel_totals.rate_inputs().pid_010c_rpm;
+        if let Some((level, t)) = self.fuel_totals.inputs.level_pct {
+            if let Some((tank, reserve)) =
+                self.fuel_totals
+                    .below_empty
+                    .on_fuel_level(DEFAULT_TANK_ID, Some(level), t, rpm)
+            {
+                self.persist_below_empty_reserve(&tank, reserve);
+            }
+        }
         if let Some((speed, t)) = speed {
-            self.fuel_totals.integrator.feed_speed(speed, t);
+            match self.fuel_totals.integrator.feed_speed(speed, t) {
+                FeedOutcome::Increment {
+                    prev_secs,
+                    now_secs,
+                    delta,
+                } => {
+                    self.fuel_totals
+                        .below_empty
+                        .on_distance_increment(prev_secs, now_secs, delta);
+                }
+                FeedOutcome::Gap => self.fuel_totals.below_empty.on_distance_gap(),
+                FeedOutcome::Opened => {}
+            }
         }
         if let Some(t) = fuel_time {
             match compute_fuel_rate(&self.fuel_totals.rate_inputs(), &self.car_settings) {
-                Some(rate) => (self.fuel_totals.integrator).feed_fuel_rate(rate.litres_per_hour, t),
-                None => self.fuel_totals.integrator.on_fuel_gap(),
+                Some(rate) => match self
+                    .fuel_totals
+                    .integrator
+                    .feed_fuel_rate(rate.litres_per_hour, t)
+                {
+                    FeedOutcome::Increment {
+                        prev_secs,
+                        now_secs,
+                        delta,
+                    } => {
+                        self.fuel_totals.below_empty.on_fuel_increment(
+                            prev_secs,
+                            now_secs,
+                            delta,
+                            rate.source,
+                            rate.rough,
+                        );
+                    }
+                    FeedOutcome::Gap => self.fuel_totals.below_empty.on_fuel_gap(),
+                    FeedOutcome::Opened => {}
+                },
+                None => {
+                    self.fuel_totals.integrator.on_fuel_gap();
+                    self.fuel_totals.below_empty.on_fuel_gap();
+                }
             }
         }
     }
@@ -627,6 +687,96 @@ impl Worker {
             BuiltInDerived::TripAvgSpeed => self.sink.trip_metrics()[5],
             BuiltInDerived::TripMovingAvgSpeed => self.sink.trip_metrics()[6],
             BuiltInDerived::TripMaxSpeed => self.sink.trip_metrics()[7],
+            BuiltInDerived::FuelBelowEmpty => {
+                self.fuel_totals.below_empty.fuel_below_empty(None).number()
+            }
+            BuiltInDerived::FuelBelowEmptyPercent => self
+                .fuel_totals
+                .below_empty
+                .fuel_below_empty_percent(None, tank)
+                .number(),
+            BuiltInDerived::DistanceBelowEmpty => self
+                .fuel_totals
+                .below_empty
+                .distance_below_empty(None)
+                .number(),
+            BuiltInDerived::FuelReserveBelowEmpty => self
+                .fuel_totals
+                .below_empty
+                .fuel_reserve_below_empty(None)
+                .number(),
+            BuiltInDerived::FuelReserveRemainingBelowEmpty => self
+                .fuel_totals
+                .below_empty
+                .fuel_reserve_remaining_below_empty(None)
+                .number(),
+            BuiltInDerived::DistanceReserveRemainingBelowEmpty => self
+                .fuel_totals
+                .below_empty
+                .distance_reserve_remaining_below_empty(
+                    None,
+                    self.eval_built_in_derived(BuiltInDerived::FuelEconomy),
+                )
+                .number(),
+        }
+    }
+
+    fn load_below_empty_settings(&mut self) {
+        self.fuel_totals.below_empty = BelowEmptyTracker::new_single_tank();
+        if self.fuel_totals.loaded_car.is_empty() {
+            return;
+        }
+        let Some(p) = self.fuel_totals.garage_path.as_ref() else {
+            return;
+        };
+        if let Ok(cars) = crate::garage::load(p)
+            && let Some(car) = cars.iter().find(|c| c.id == self.fuel_totals.loaded_car)
+        {
+            let empty = car
+                .below_empty
+                .empty_reading_percent
+                .get(DEFAULT_TANK_ID)
+                .copied()
+                .unwrap_or(0.0);
+            let reserve = car
+                .below_empty
+                .reserve_below_empty_litres
+                .get(DEFAULT_TANK_ID)
+                .copied();
+            self.fuel_totals.below_empty.load_tank_settings(
+                DEFAULT_TANK_ID,
+                TankBelowEmptySettings {
+                    empty_reading_percent: empty,
+                    learned_reserve_litres: reserve,
+                },
+            );
+        }
+    }
+
+    fn persist_below_empty_reserve(&self, tank_id: &str, reserve_litres: f64) {
+        if self.route.kind == "replay"
+            || self.fuel_totals.loaded_car.is_empty()
+            || self.is_deleted(&self.fuel_totals.loaded_car)
+        {
+            return;
+        }
+        if let Some(p) = self.fuel_totals.garage_path.as_ref() {
+            crate::garage::save_below_empty_reserve(
+                p,
+                &self.fuel_totals.loaded_car,
+                tank_id,
+                reserve_litres,
+            );
+        }
+    }
+
+    /// Ends all active below-empty episodes and saves any newly learned reserve
+    /// (except during replay).
+    pub(super) fn finish_below_empty_session(&mut self) {
+        let persist = self.route.kind != "replay";
+        let learned = self.fuel_totals.below_empty.end_session(persist);
+        for (tank, reserve) in learned {
+            self.persist_below_empty_reserve(&tank, reserve);
         }
     }
 
